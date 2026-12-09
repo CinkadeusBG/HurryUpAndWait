@@ -1,14 +1,4 @@
-import {
-  AfterViewInit,
-  Component,
-  ElementRef,
-  OnChanges,
-  OnDestroy,
-  SimpleChanges,
-  ChangeDetectionStrategy,
-  input,
-  viewChild
-} from '@angular/core';
+import { Component, ElementRef, afterRenderEffect, input, viewChild } from '@angular/core';
 import { Chart, ChartConfiguration } from 'chart.js/auto';
 import { AttractionViewModel } from '../../../../core/models/theme-parks.models';
 import {
@@ -28,7 +18,6 @@ import { classifyWaitBand, shortenAttractionName } from '../../utils/board-data.
       }
     </div>
   `,
-  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [
     `
       :host {
@@ -58,41 +47,23 @@ import { classifyWaitBand, shortenAttractionName } from '../../utils/board-data.
     `,
   ],
 })
-export class BoardWaitsChartComponent implements AfterViewInit, OnChanges, OnDestroy {
+export class BoardWaitsChartComponent {
   private readonly canvasRef = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
 
   readonly rides = input<AttractionViewModel[]>([]);
   readonly accent = input('#3b9eff');
 
-  private chart: Chart<'bar'> | null = null;
-  private viewReady = false;
-
-  ngAfterViewInit(): void {
-    this.viewReady = true;
-    this.render();
+  constructor() {
+    afterRenderEffect((onCleanup) => {
+      const chart = this.draw();
+      onCleanup(() => destroyChart(chart));
+    });
   }
 
-  ngOnChanges(changes: SimpleChanges): void {
-    if (!this.viewReady) {
-      return;
-    }
-    if (changes['rides'] || changes['accent']) {
-      this.render();
-    }
-  }
-
-  ngOnDestroy(): void {
-    destroyChart(this.chart);
-    this.chart = null;
-  }
-
-  private render(): void {
-    destroyChart(this.chart);
-    this.chart = null;
-
+  private draw(): Chart<'bar'> | null {
     const rides = this.rides();
     if (!rides.length) {
-      return;
+      return null;
     }
 
     const labels = rides.map((ride) => shortenAttractionName(ride.name, 22));
@@ -152,7 +123,7 @@ export class BoardWaitsChartComponent implements AfterViewInit, OnChanges, OnDes
       },
     };
 
-    this.chart = new Chart(this.canvasRef().nativeElement, config);
+    return new Chart(this.canvasRef().nativeElement, config);
   }
 }
 

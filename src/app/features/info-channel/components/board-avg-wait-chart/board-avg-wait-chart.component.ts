@@ -1,14 +1,4 @@
-import {
-  AfterViewInit,
-  Component,
-  ElementRef,
-  OnChanges,
-  OnDestroy,
-  SimpleChanges,
-  ChangeDetectionStrategy,
-  input,
-  viewChild
-} from '@angular/core';
+import { Component, ElementRef, afterRenderEffect, input, viewChild } from '@angular/core';
 import { Chart, ChartConfiguration } from 'chart.js/auto';
 import {
   DEFAULT_CHART_PALETTE,
@@ -31,7 +21,6 @@ export interface AvgWaitPoint {
       }
     </div>
   `,
-  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [
     `
       :host {
@@ -60,41 +49,23 @@ export interface AvgWaitPoint {
     `,
   ],
 })
-export class BoardAvgWaitChartComponent implements AfterViewInit, OnChanges, OnDestroy {
+export class BoardAvgWaitChartComponent {
   private readonly canvasRef = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
 
   readonly points = input<AvgWaitPoint[]>([]);
   readonly accent = input('#3b9eff');
 
-  private chart: Chart<'line'> | null = null;
-  private viewReady = false;
-
-  ngAfterViewInit(): void {
-    this.viewReady = true;
-    this.render();
+  constructor() {
+    afterRenderEffect((onCleanup) => {
+      const chart = this.draw();
+      onCleanup(() => destroyChart(chart));
+    });
   }
 
-  ngOnChanges(changes: SimpleChanges): void {
-    if (!this.viewReady) {
-      return;
-    }
-    if (changes['points'] || changes['accent']) {
-      this.render();
-    }
-  }
-
-  ngOnDestroy(): void {
-    destroyChart(this.chart);
-    this.chart = null;
-  }
-
-  private render(): void {
-    destroyChart(this.chart);
-    this.chart = null;
-
+  private draw(): Chart<'line'> | null {
     const points = this.points();
     if (!points.length) {
-      return;
+      return null;
     }
 
     const labels = points.map((point) => point.label);
@@ -155,7 +126,7 @@ export class BoardAvgWaitChartComponent implements AfterViewInit, OnChanges, OnD
       },
     };
 
-    this.chart = new Chart(this.canvasRef().nativeElement, config);
+    return new Chart(this.canvasRef().nativeElement, config);
   }
 }
 

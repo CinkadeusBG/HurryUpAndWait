@@ -1,15 +1,11 @@
 import {
-  AfterViewInit,
-  ChangeDetectorRef,
   Component,
   ElementRef,
-  OnChanges,
-  OnDestroy,
-  SimpleChanges,
-  inject,
-  ChangeDetectionStrategy,
+  afterRenderEffect,
+  computed,
   input,
-  viewChild
+  signal,
+  viewChild,
 } from '@angular/core';
 import { Chart } from 'chart.js/auto';
 import { WaitTimeSnapshot } from '../../../core/models/historical.models';
@@ -28,6 +24,12 @@ import {
   waitValueForChart,
 } from '../../../core/utils/chart.utils';
 
+interface ChartHover {
+  time: string;
+  wait: number | null;
+  x: number;
+}
+
 @Component({
   selector: 'app-wait-trend-chart',
   template: `
@@ -36,25 +38,24 @@ import {
       [class.is-compact]="compact()"
       [class.is-detail]="!compact()"
       [class.is-large]="large()"
-      [class.is-empty]="!hasData"
-      [class.is-hovering]="!!hoverTime"
+      [class.is-empty]="!hasData()"
+      [class.is-hovering]="!!hover()"
       (mouseleave)="onChartLeave()"
     >
       <canvas #canvas></canvas>
-      @if (hoverTime) {
-        <div class="hover-readout" [style.left.px]="hoverX">
-          <span class="hover-time">{{ hoverTime }}</span>
-          @if (hoverWait !== null) {
-            <span class="hover-wait">{{ hoverWait }}m</span>
+      @if (hover(); as hover) {
+        <div class="hover-readout" [style.left.px]="hover.x">
+          <span class="hover-time">{{ hover.time }}</span>
+          @if (hover.wait !== null) {
+            <span class="hover-wait">{{ hover.wait }}m</span>
           }
         </div>
       }
-      @if (!hasData) {
+      @if (!hasData()) {
         <span class="empty-label">No trend yet</span>
       }
     </div>
   `,
-  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [
     `
       :host {
@@ -138,9 +139,7 @@ import {
     `,
   ],
 })
-export class WaitTrendChartComponent implements AfterViewInit, OnChanges, OnDestroy {
-  private readonly cdr = inject(ChangeDetectorRef);
-
+export class WaitTrendChartComponent {
   readonly canvasRef = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
 
   readonly entries = input.required<WaitTimeSnapshot[]>();
@@ -149,70 +148,51 @@ export class WaitTrendChartComponent implements AfterViewInit, OnChanges, OnDest
   readonly large = input(false);
   readonly palette = input<WaitChartPalette>(DEFAULT_CHART_PALETTE);
 
-  hasData = false;
-  hoverTime: string | null = null;
-  hoverWait: number | null = null;
-  hoverX = 0;
+  private readonly chartEntries = computed(() =>
+    this.entries()
+      .filter((entry) => hasChartWaitValue(entry))
+      .sort(
+        (left, right) =>
+          new Date(left.timestamp).getTime() - new Date(right.timestamp).getTime()
+      )
+  );
+  protected readonly hasData = computed(
+    () => this.chartEntries().length >= (this.compact() ? SPARKLINE_MIN_POINTS : 2)
+  );
+  protected readonly hover = signal<ChartHover | null>(null);
 
   private chart: Chart<'line'> | null = null;
-  private viewReady = false;
-  private chartEntries: WaitTimeSnapshot[] = [];
 
-  ngAfterViewInit(): void {
-    this.viewReady = true;
-    this.renderChart();
-  }
-
-  ngOnChanges(changes: SimpleChanges): void {
-    if (
-      changes['entries'] ||
-      changes['palette'] ||
-      changes['timeZone'] ||
-      changes['compact'] ||
-      changes['large']
-    ) {
-      this.renderChart();
-    }
-  }
-
-  ngOnDestroy(): void {
-    destroyChart(this.chart);
-    this.chart = null;
+  constructor() {
+    afterRenderEffect((onCleanup) => {
+      this.hover.set(null);
+      const chart = this.draw();
+      this.chart = chart;
+      onCleanup(() => {
+        destroyChart(chart);
+        this.chart = null;
+      });
+    });
   }
 
   onChartLeave(): void {
-    this.clearHover();
+    this.hover.set(null);
     this.chart?.setActiveElements([]);
     this.chart?.draw();
   }
 
-  private renderChart(): void {
-    if (!this.viewReady) {
-      return;
+  private draw(): Chart<'line'> | null {
+    if (!this.hasData()) {
+      return null;
     }
-
-    this.chartEntries = this.entries().filter((entry) => hasChartWaitValue(entry))
-      .sort(
-        (left, right) =>
-          new Date(left.timestamp).getTime() - new Date(right.timestamp).getTime()
-      );
-    const minPoints = this.compact() ? SPARKLINE_MIN_POINTS : 2;
-    this.hasData = this.chartEntries.length >= minPoints;
-    this.clearHover();
-
-    destroyChart(this.chart);
-    this.chart = null;
-
-    if (!this.hasData) {
-      return;
-    }
+    const entries = this.chartEntries();
 
     ensureWaitTrendCrosshairPlugin();
     ensureWeekendChartPlugins();
 
     if (!this.compact()) {
       const config = buildDetailWaitTrendConfig(
-        this.chartEntries,
+        entries,
         this.timeZone(),
         this.palette()
       );
@@ -222,16 +202,15 @@ export class WaitTrendChartComponent implements AfterViewInit, OnChanges, OnDest
           this.handleChartHover(_event, elements, chart);
         },
       };
-      this.chart = new Chart(this.canvasRef().nativeElement, config);
-      return;
+      return new Chart(this.canvasRef().nativeElement, config);
     }
 
-    const labels = this.chartEntries.map((entry) =>
+    const labels = entries.map((entry) =>
       formatTimeLabel(entry.timestamp, this.timeZone())
     );
-    const values = this.chartEntries.map((entry) => waitValueForChart(entry.waitTime));
+    const values = entries.map((entry) => waitValueForChart(entry.waitTime));
 
-    this.chart = new Chart(
+    return new Chart(
       this.canvasRef().nativeElement,
       buildLineChartConfig(labels, values, this.palette(), {
         interaction: {
@@ -270,7 +249,7 @@ export class WaitTrendChartComponent implements AfterViewInit, OnChanges, OnDest
     }
 
     if (index < 0) {
-      this.clearHover();
+      this.hover.set(null);
       lineChart.setActiveElements([]);
       lineChart.draw();
       return;
@@ -282,16 +261,16 @@ export class WaitTrendChartComponent implements AfterViewInit, OnChanges, OnDest
   }
 
   private updateHover(index: number): void {
-    const entry = this.chartEntries[index];
+    const entry = this.chartEntries()[index];
     const chart = this.chart;
     if (!entry || !chart) {
-      this.clearHover();
+      this.hover.set(null);
       return;
     }
 
     const point = chart.getDatasetMeta(0).data[index];
     if (!point) {
-      this.clearHover();
+      this.hover.set(null);
       return;
     }
 
@@ -299,19 +278,10 @@ export class WaitTrendChartComponent implements AfterViewInit, OnChanges, OnDest
     const scale = canvas.getBoundingClientRect().width / chart.width;
     const displayX = point.x * scale;
     const edgePadding = this.compact() ? 34 : 42;
-    this.hoverX = Math.max(
-      edgePadding,
-      Math.min(displayX, canvas.clientWidth - edgePadding)
-    );
-    this.hoverTime = formatTimeLabel(entry.timestamp, this.timeZone());
-    this.hoverWait = entry.waitTime;
-    this.cdr.detectChanges();
-  }
-
-  private clearHover(): void {
-    this.hoverTime = null;
-    this.hoverWait = null;
-    this.hoverX = 0;
-    this.cdr.detectChanges();
+    this.hover.set({
+      time: formatTimeLabel(entry.timestamp, this.timeZone()),
+      wait: entry.waitTime,
+      x: Math.max(edgePadding, Math.min(displayX, canvas.clientWidth - edgePadding)),
+    });
   }
 }

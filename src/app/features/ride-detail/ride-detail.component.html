@@ -5,83 +5,83 @@
       Back to waits
     </a>
 
-    @if (loading) {
+    @if (loading()) {
       <div class="skeleton" [style.width]="'60%'" [style.height]="'2rem'" [style.border-radius]="'12px'" aria-hidden="true"></div>
       <div class="skeleton" [style.width]="'40%'" [style.height]="'1rem'" [style.border-radius]="'8px'" aria-hidden="true"></div>
-    } @else if (history) {
+    } @else if (history(); as history) {
       <button
         type="button"
         class="hide-ribbon"
-        [class.is-hidden]="attractionHidden"
+        [class.is-hidden]="attractionHidden()"
         (click)="toggleHidden()"
-        [attr.aria-pressed]="attractionHidden"
-        [attr.aria-label]="attractionHidden ? 'Unhide ' + history.attractionName : 'Hide ' + history.attractionName"
-        [title]="attractionHidden ? 'Unhide attraction' : 'Hide attraction'"
+        [attr.aria-pressed]="attractionHidden()"
+        [attr.aria-label]="attractionHidden() ? 'Unhide ' + history.attractionName : 'Hide ' + history.attractionName"
+        [title]="attractionHidden() ? 'Unhide attraction' : 'Hide attraction'"
       >
         <i class="pi pi-ban" aria-hidden="true"></i>
       </button>
       <h1>{{ history.attractionName }}</h1>
-      <p class="detail-subtitle">{{ parkName }} · {{ resortLabel }}</p>
+      <p class="detail-subtitle">{{ parkName() }} · {{ resortLabel() }}</p>
     }
   </header>
 
-  @if (error) {
+  @if (error(); as error) {
     <div class="banner banner--warn detail-banner" role="alert">
       <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
       <span>{{ error }}</span>
     </div>
   }
 
-  @if (!loading && !hasHistory && !showIllSection) {
+  @if (!loading() && !hasHistory() && !showIllSection()) {
     <p class="empty-history">
       Historical data will appear after the background collector runs during park hours.
     </p>
   }
 
-  @if (showIllSection) {
+  @if (showIllSection()) {
     <section class="ill-section">
       <div class="card detail-card glass-card">
         <div class="card-body">
           <h2 class="card-title">Individual Lightning Lane</h2>
           <p class="card-subtitle">End-of-day ILL prices · weekends shaded (gray/red bars were sold out)</p>
           <div class="card-content">
-            @if (liveIllPriceLabel) {
-              <p class="live-ill-banner" [class.is-sold-out]="liveIllSoldOut">
+            @if (liveIllPriceLabel()) {
+              <p class="live-ill-banner" [class.is-sold-out]="liveIllSoldOut()">
                 <i class="pi pi-bolt" aria-hidden="true"></i>
                 Live today:
-                <strong>{{ liveIllPriceLabel }}</strong>
-                @if (liveIllSoldOut) {
+                <strong>{{ liveIllPriceLabel() }}</strong>
+                @if (liveIllSoldOut()) {
                   <span class="sold-out-pill">Sold out</span>
                 }
               </p>
             }
 
-            @if (hasIllHistory) {
+            @if (hasIllHistory()) {
               <div class="ill-stats-grid">
                 <article class="ill-stat-card">
                   <p class="ill-stat-label">Latest</p>
-                  <p class="ill-stat-value" [class.is-sold-out]="latestIllSnapshot?.soldOut">
-                    {{ latestIllPriceLabel ?? '—' }}
+                  <p class="ill-stat-value" [class.is-sold-out]="latestIllSnapshot()?.soldOut">
+                    {{ latestIllPriceLabel() ?? '—' }}
                   </p>
-                  @if (latestIllDateLabel) {
-                    <p class="ill-stat-hint">{{ latestIllDateLabel }}</p>
+                  @if (latestIllDateLabel()) {
+                    <p class="ill-stat-hint">{{ latestIllDateLabel() }}</p>
                   }
                 </article>
                 <article class="ill-stat-card">
                   <p class="ill-stat-label">Average</p>
-                  <p class="ill-stat-value">{{ averageIllPriceLabel ?? '—' }}</p>
-                  <p class="ill-stat-hint">Across {{ illHistory.length }} days</p>
+                  <p class="ill-stat-value">{{ averageIllPriceLabel() ?? '—' }}</p>
+                  <p class="ill-stat-hint">Across {{ illHistory().length }} days</p>
                 </article>
                 <article class="ill-stat-card">
                   <p class="ill-stat-label">Sold-out days</p>
-                  <p class="ill-stat-value">{{ illSoldOutDays }} / {{ illHistory.length }}</p>
+                  <p class="ill-stat-value">{{ illSoldOutDays() }} / {{ illHistory().length }}</p>
                 </article>
               </div>
             }
 
-            @if (illLoading) {
+            @if (illLoading()) {
               <div class="skeleton" [style.height]="'14rem'" [style.border-radius]="'12px'" aria-hidden="true"></div>
-            } @else if (hasIllHistory) {
+            } @else if (hasIllHistory()) {
               <div class="chart-panel">
                 <canvas #illCanvas></canvas>
               </div>
@@ -96,22 +96,17 @@
     </section>
   }
 
-  @if (!loading && hasHistory) {
+  @if (!loading() && hasHistory()) {
     <section class="chart-grid">
       <div class="card detail-card glass-card">
         <div class="card-body">
           <h2 class="card-title">Today's trend</h2>
           <p class="card-subtitle">Wait times collected today (Eastern)</p>
           <div class="card-content">
-            <app-wait-trend-chart [entries]="todayEntries"
+            <app-wait-trend-chart [entries]="todayEntries()"
               [timeZone]="timeZone"
               [large]="true"
-              [palette]="{
-                line: accent,
-                fill: accent + '33',
-                grid: 'rgba(255, 255, 255, 0.08)',
-                text: '#8fa0c4'
-              }"
+              [palette]="palette()"
              />
           </div>
         </div>
@@ -122,7 +117,7 @@
           <h2 class="card-title">15-minute averages</h2>
           <p class="card-subtitle">Typical wait by time of day across all collected days</p>
           <div class="card-content">
-            @if (hasFifteenMinuteAverages) {
+            @if (hasFifteenMinuteAverages()) {
               <div class="chart-panel chart-panel-tall">
                 <canvas #fifteenMinuteCanvas></canvas>
               </div>
@@ -150,15 +145,10 @@
           <h2 class="card-title">Recent hours</h2>
           <p class="card-subtitle">Last 6 hours of collected snapshots</p>
           <div class="card-content">
-            <app-wait-trend-chart [entries]="recentEntries"
+            <app-wait-trend-chart [entries]="recentEntries()"
               [timeZone]="timeZone"
               [large]="true"
-              [palette]="{
-                line: accent,
-                fill: accent + '33',
-                grid: 'rgba(255, 255, 255, 0.08)',
-                text: '#8fa0c4'
-              }"
+              [palette]="palette()"
              />
           </div>
         </div>

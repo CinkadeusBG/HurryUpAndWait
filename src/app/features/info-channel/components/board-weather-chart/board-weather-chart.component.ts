@@ -1,14 +1,4 @@
-import {
-  AfterViewInit,
-  Component,
-  ElementRef,
-  OnChanges,
-  OnDestroy,
-  SimpleChanges,
-  ChangeDetectionStrategy,
-  input,
-  viewChild
-} from '@angular/core';
+import { Component, ElementRef, afterRenderEffect, input, viewChild } from '@angular/core';
 import { Chart, ChartConfiguration } from 'chart.js/auto';
 import { WeatherHourlyPoint } from '../../../../core/models/weather.models';
 import { destroyChart } from '../../../../core/utils/chart.utils';
@@ -24,7 +14,6 @@ import { formatShowTime } from '../../../../core/utils/attraction.utils';
       }
     </div>
   `,
-  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [
     `
       :host {
@@ -51,42 +40,24 @@ import { formatShowTime } from '../../../../core/utils/attraction.utils';
     `,
   ],
 })
-export class BoardWeatherChartComponent implements AfterViewInit, OnChanges, OnDestroy {
+export class BoardWeatherChartComponent {
   private readonly canvasRef = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
 
   readonly hourly = input<WeatherHourlyPoint[]>([]);
   readonly timezone = input('America/New_York');
   readonly accent = input('#3b9eff');
 
-  private chart: Chart | null = null;
-  private viewReady = false;
-
-  ngAfterViewInit(): void {
-    this.viewReady = true;
-    this.render();
+  constructor() {
+    afterRenderEffect((onCleanup) => {
+      const chart = this.draw();
+      onCleanup(() => destroyChart(chart));
+    });
   }
 
-  ngOnChanges(changes: SimpleChanges): void {
-    if (!this.viewReady) {
-      return;
-    }
-    if (changes['hourly'] || changes['timezone'] || changes['accent']) {
-      this.render();
-    }
-  }
-
-  ngOnDestroy(): void {
-    destroyChart(this.chart);
-    this.chart = null;
-  }
-
-  private render(): void {
-    destroyChart(this.chart);
-    this.chart = null;
-
+  private draw(): Chart | null {
     const hourly = this.hourly();
     if (!hourly.length) {
-      return;
+      return null;
     }
 
     const labels = hourly.map((hour) =>
@@ -218,6 +189,6 @@ export class BoardWeatherChartComponent implements AfterViewInit, OnChanges, OnD
       },
     };
 
-    this.chart = new Chart(this.canvasRef().nativeElement, config);
+    return new Chart(this.canvasRef().nativeElement, config);
   }
 }
