@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { Injectable } from '@angular/core';
+import { inject, Service } from '@angular/core';
 import {
   BehaviorSubject,
   Observable,
@@ -45,8 +45,10 @@ import {
   ParkScheduleResponse,
 } from '../models/theme-parks.models';
 
-@Injectable({ providedIn: 'root' })
+@Service()
 export class ThemeParksService {
+  private readonly http = inject(HttpClient);
+
   private readonly childrenCache = new Map<string, Observable<EntityChildrenResponse>>();
   private readonly areaMapCache = new Map<string, Observable<Record<string, string>>>();
   private readonly entityCache = new Map<string, Observable<EntityDetail>>();
@@ -56,8 +58,6 @@ export class ThemeParksService {
   >();
 
   private readonly manualRefresh$ = new BehaviorSubject<void>(undefined);
-
-  constructor(private readonly http: HttpClient) {}
 
   /** Emits when the dashboard requests an immediate data refresh. */
   refreshTick$(): Observable<void> {

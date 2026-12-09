@@ -1,13 +1,13 @@
-import { DatePipe, NgClass } from '@angular/common';
+import { DatePipe } from '@angular/common';
 import {
   Component,
   DestroyRef,
   ElementRef,
   HostListener,
   OnInit,
-  ViewChild,
   inject,
-  ChangeDetectionStrategy
+  ChangeDetectionStrategy,
+  viewChild
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -110,7 +110,6 @@ import {
     selector: 'app-info-channel',
     imports: [
         DatePipe,
-        NgClass,
         FormsModule,
         RouterLink,
         ParkIconComponent,
@@ -134,8 +133,7 @@ export class InfoChannelComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly host = inject(ElementRef<HTMLElement>);
 
-  @ViewChild('settingsDialog', { static: true })
-  private readonly settingsDialog!: ElementRef<HTMLDialogElement>;
+  private readonly settingsDialog = viewChild.required<ElementRef<HTMLDialogElement>>('settingsDialog');
 
   readonly appName = APP_NAME;
   readonly parks: readonly ParkConfig[] = PARKS;
@@ -534,19 +532,19 @@ export class InfoChannelComponent implements OnInit {
   openSettings(): void {
     this.draftRotationSec = this.rotationMs / 1000;
     this.settingsOpen = true;
-    this.settingsDialog.nativeElement.showModal();
+    this.settingsDialog().nativeElement.showModal();
   }
 
   saveSettings(): void {
     this.settings.setRotationMs(this.draftRotationSec * 1000);
     this.settingsOpen = false;
-    this.settingsDialog.nativeElement.close();
+    this.settingsDialog().nativeElement.close();
   }
 
   cancelSettings(): void {
     this.draftRotationSec = this.rotationMs / 1000;
     this.settingsOpen = false;
-    this.settingsDialog.nativeElement.close();
+    this.settingsDialog().nativeElement.close();
   }
 
   hourLabel(iso: string): string {

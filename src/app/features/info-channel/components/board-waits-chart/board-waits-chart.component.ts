@@ -2,12 +2,12 @@ import {
   AfterViewInit,
   Component,
   ElementRef,
-  Input,
   OnChanges,
   OnDestroy,
   SimpleChanges,
-  ViewChild,
-  ChangeDetectionStrategy
+  ChangeDetectionStrategy,
+  input,
+  viewChild
 } from '@angular/core';
 import { Chart, ChartConfiguration } from 'chart.js/auto';
 import { AttractionViewModel } from '../../../../core/models/theme-parks.models';
@@ -21,9 +21,9 @@ import { classifyWaitBand, shortenAttractionName } from '../../utils/board-data.
 @Component({
   selector: 'app-board-waits-chart',
   template: `
-    <div class="chart-shell" [class.is-empty]="!rides.length">
+    <div class="chart-shell" [class.is-empty]="!rides().length">
       <canvas #canvas></canvas>
-      @if (!rides.length) {
+      @if (!rides().length) {
         <span class="empty-label">No posted waits to chart</span>
       }
     </div>
@@ -59,11 +59,10 @@ import { classifyWaitBand, shortenAttractionName } from '../../utils/board-data.
   ],
 })
 export class BoardWaitsChartComponent implements AfterViewInit, OnChanges, OnDestroy {
-  @ViewChild('canvas', { static: true })
-  private readonly canvasRef!: ElementRef<HTMLCanvasElement>;
+  private readonly canvasRef = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
 
-  @Input() rides: AttractionViewModel[] = [];
-  @Input() accent = '#3b9eff';
+  readonly rides = input<AttractionViewModel[]>([]);
+  readonly accent = input('#3b9eff');
 
   private chart: Chart<'bar'> | null = null;
   private viewReady = false;
@@ -91,13 +90,14 @@ export class BoardWaitsChartComponent implements AfterViewInit, OnChanges, OnDes
     destroyChart(this.chart);
     this.chart = null;
 
-    if (!this.rides.length) {
+    const rides = this.rides();
+    if (!rides.length) {
       return;
     }
 
-    const labels = this.rides.map((ride) => shortenAttractionName(ride.name, 22));
-    const values = this.rides.map((ride) => ride.waitTime ?? 0);
-    const colors = this.rides.map((ride) => bandColor(classifyWaitBand(ride.waitTime)));
+    const labels = rides.map((ride) => shortenAttractionName(ride.name, 22));
+    const values = rides.map((ride) => ride.waitTime ?? 0);
+    const colors = rides.map((ride) => bandColor(classifyWaitBand(ride.waitTime)));
 
     const config: ChartConfiguration<'bar'> = {
       type: 'bar',
@@ -152,7 +152,7 @@ export class BoardWaitsChartComponent implements AfterViewInit, OnChanges, OnDes
       },
     };
 
-    this.chart = new Chart(this.canvasRef.nativeElement, config);
+    this.chart = new Chart(this.canvasRef().nativeElement, config);
   }
 }
 

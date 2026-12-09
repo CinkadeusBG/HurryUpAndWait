@@ -1,5 +1,5 @@
 import { AsyncPipe } from '@angular/common';
-import { Component, EventEmitter, Input, Output, inject, ChangeDetectionStrategy } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy, input, output } from '@angular/core';
 import { AttractionViewModel } from '../../../../core/models/theme-parks.models';
 import { ClockService } from '../../../../core/services/clock.service';
 import {
@@ -19,14 +19,14 @@ export class ShowTimesPanelComponent {
 
   readonly tick$ = this.clock.tick$;
 
-  @Input({ required: true }) shows: AttractionViewModel[] = [];
-  @Input() hiddenIds: ReadonlySet<string> = new Set();
-  @Input() concealedCount = 0;
-  @Output() hideToggle = new EventEmitter<string>();
+  readonly shows = input.required<AttractionViewModel[]>();
+  readonly hiddenIds = input<ReadonlySet<string>>(new Set());
+  readonly concealedCount = input(0);
+  readonly hideToggle = output<string>();
 
   showsWithTimes(tick: number): AttractionViewModel[] {
     void tick;
-    return this.shows
+    return this.shows()
       .filter(
         (show) =>
           isPerformanceShow(show) &&
@@ -36,7 +36,7 @@ export class ShowTimesPanelComponent {
   }
 
   isHidden(id: string): boolean {
-    return this.hiddenIds.has(id);
+    return this.hiddenIds().has(id);
   }
 
   upcomingShowTimes(show: AttractionViewModel, tick: number): string[] {

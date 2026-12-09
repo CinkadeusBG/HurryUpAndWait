@@ -2,15 +2,14 @@ import {
   Component,
   DestroyRef,
   ElementRef,
-  EventEmitter,
-  Input,
   NgZone,
   OnChanges,
   OnInit,
-  Output,
   SimpleChanges,
   inject,
-  ChangeDetectionStrategy
+  ChangeDetectionStrategy,
+  input,
+  output
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
@@ -48,10 +47,10 @@ import {
     styleUrl: './attraction-card.component.scss',
     changeDetection: ChangeDetectionStrategy.Eager,
     host: {
-        '[class.status-down]': 'attraction.displayStatus === "Down"',
-        '[class.status-closed]': 'attraction.displayStatus === "Closed"',
-        '[class.status-refurbishment]': 'attraction.displayStatus === "Refurbishment"',
-        '[class.is-user-hidden]': 'hidden',
+        '[class.status-down]': 'attraction().displayStatus === "Down"',
+        '[class.status-closed]': 'attraction().displayStatus === "Closed"',
+        '[class.status-refurbishment]': 'attraction().displayStatus === "Refurbishment"',
+        '[class.is-user-hidden]': 'hidden()',
     }
 })
 export class AttractionCardComponent implements OnInit, OnChanges {
@@ -71,14 +70,14 @@ export class AttractionCardComponent implements OnInit, OnChanges {
   private static readonly SWIPE_COMMIT_PX = 72;
   private static readonly SWIPE_MAX_PX = 112;
 
-  @Input({ required: true }) attraction!: AttractionViewModel;
-  @Input() showParkName = false;
-  @Input() parkTimezone = 'America/New_York';
-  @Input() trendEntries: WaitTimeSnapshot[] = [];
-  @Input() lastKnownWait: WaitTimeSnapshot | null = null;
-  @Input() hidden = false;
-  @Output() favoriteToggle = new EventEmitter<string>();
-  @Output() hideToggle = new EventEmitter<string>();
+  readonly attraction = input.required<AttractionViewModel>();
+  readonly showParkName = input(false);
+  readonly parkTimezone = input('America/New_York');
+  readonly trendEntries = input<WaitTimeSnapshot[]>([]);
+  readonly lastKnownWait = input<WaitTimeSnapshot | null>(null);
+  readonly hidden = input(false);
+  readonly favoriteToggle = output<string>();
+  readonly hideToggle = output<string>();
 
   readonly showTimePreviewLimit = SHOW_TIME_PREVIEW_LIMIT;
   displayedWaitValue = '';
@@ -192,14 +191,14 @@ export class AttractionCardComponent implements OnInit, OnChanges {
 
     this.suppressClick = true;
     if (dx >= AttractionCardComponent.SWIPE_COMMIT_PX) {
-      const willFavorite = !this.attraction.isFavorite;
-      this.favoriteToggle.emit(this.attraction.id);
+      const willFavorite = !this.attraction().isFavorite;
+      this.favoriteToggle.emit(this.attraction().id);
       this.showSwipeNote(willFavorite ? 'Favorited' : 'Unfavorited');
       return;
     }
 
     if (dx <= -AttractionCardComponent.SWIPE_COMMIT_PX) {
-      this.hideToggle.emit(this.attraction.id);
+      this.hideToggle.emit(this.attraction().id);
     }
   }
 
@@ -239,7 +238,7 @@ export class AttractionCardComponent implements OnInit, OnChanges {
         | AttractionViewModel
         | undefined;
       const isNewAttraction =
-        !!previous && previous.id !== this.attraction.id;
+        !!previous && previous.id !== this.attraction().id;
       this.syncDisplayedWait(
         !changes['attraction'].firstChange && !isNewAttraction
       );
@@ -247,19 +246,19 @@ export class AttractionCardComponent implements OnInit, OnChanges {
   }
 
   get detailLink(): string[] | null {
-    const parkId = this.attraction.parkId;
+    const parkId = this.attraction().parkId;
     if (!parkId) {
       return null;
     }
-    return ['/ride', parkId, this.attraction.id];
+    return ['/ride', parkId, this.attraction().id];
   }
 
   get showTrendChart(): boolean {
-    const chartablePoints = this.trendEntries.filter(hasChartWaitValue).length;
+    const chartablePoints = this.trendEntries().filter(hasChartWaitValue).length;
     return (
       !this.isPerformanceShow &&
       !this.isContinuousExperience &&
-      !!this.attraction.parkId &&
+      !!this.attraction().parkId &&
       chartablePoints >= SPARKLINE_MIN_POINTS
     );
   }
@@ -267,26 +266,26 @@ export class AttractionCardComponent implements OnInit, OnChanges {
   get showLightningLanePrice(): boolean {
     return (
       this.isWdwRide &&
-      !!this.attraction.lightningLanePrice &&
+      !!this.attraction().lightningLanePrice &&
       !this.isPerformanceShow &&
       !this.isContinuousExperience
     );
   }
 
   get isWdwRide(): boolean {
-    const parkId = this.attraction.parkId;
+    const parkId = this.attraction().parkId;
     if (!parkId) {
       return false;
     }
-    return getParkById(parkId)?.resort === 'wdw' && isRideEntity(this.attraction.entityType);
+    return getParkById(parkId)?.resort === 'wdw' && isRideEntity(this.attraction().entityType);
   }
 
   get lightningLaneSoldOut(): boolean {
-    return this.attraction.lightningLaneAvailable === false;
+    return this.attraction().lightningLaneAvailable === false;
   }
 
   get lightningLaneAriaLabel(): string {
-    const price = this.attraction.lightningLanePrice ?? '';
+    const price = this.attraction().lightningLanePrice ?? '';
     if (this.lightningLaneSoldOut) {
       return `Individual Lightning Lane ${price}, sold out for today`;
     }
@@ -294,55 +293,59 @@ export class AttractionCardComponent implements OnInit, OnChanges {
   }
 
   get showDownWaitDetail(): boolean {
+    const lastKnownWait = this.lastKnownWait();
     return (
       this.isDown &&
-      !!this.lastKnownWait &&
-      isLocalDateToday(this.lastKnownWait.timestamp, this.parkTimezone)
+      !!lastKnownWait &&
+      isLocalDateToday(lastKnownWait.timestamp, this.parkTimezone())
     );
   }
 
   get showNotOpenedYet(): boolean {
+    const lastKnownWait = this.lastKnownWait();
     return (
       this.isDown &&
-      !!this.lastKnownWait &&
-      !isLocalDateToday(this.lastKnownWait.timestamp, this.parkTimezone)
+      !!lastKnownWait &&
+      !isLocalDateToday(lastKnownWait.timestamp, this.parkTimezone())
     );
   }
 
   get downSinceLabel(): string {
     void this.uiTick;
-    if (!this.lastKnownWait) {
+    const lastKnownWait = this.lastKnownWait();
+    if (!lastKnownWait) {
       return '';
     }
-    return formatDownSinceTime(this.lastKnownWait.timestamp, this.parkTimezone);
+    return formatDownSinceTime(lastKnownWait.timestamp, this.parkTimezone());
   }
 
   get downDurationLabel(): string {
     void this.uiTick;
-    if (!this.lastKnownWait) {
+    const lastKnownWait = this.lastKnownWait();
+    if (!lastKnownWait) {
       return '';
     }
-    return formatDownDuration(this.lastKnownWait.timestamp);
+    return formatDownDuration(lastKnownWait.timestamp);
   }
 
   get isContinuousExperience(): boolean {
-    return isContinuousExperience(this.attraction);
+    return isContinuousExperience(this.attraction());
   }
 
   get isPerformanceShow(): boolean {
-    return isPerformanceShow(this.attraction);
+    return isPerformanceShow(this.attraction());
   }
 
   get isOpen(): boolean {
-    return this.attraction.displayStatus === 'Open';
+    return this.attraction().displayStatus === 'Open';
   }
 
   get isDown(): boolean {
-    return this.attraction.displayStatus === 'Down';
+    return this.attraction().displayStatus === 'Down';
   }
 
   get statusChipClass(): string {
-    switch (this.attraction.displayStatus) {
+    switch (this.attraction().displayStatus) {
       case 'Down':
         return 'status-chip-down';
       case 'Refurbishment':
@@ -353,11 +356,11 @@ export class AttractionCardComponent implements OnInit, OnChanges {
   }
 
   get entityTypeLabel(): string {
-    return formatEntityTypeLabel(this.attraction.entityType, this.attraction);
+    return formatEntityTypeLabel(this.attraction().entityType, this.attraction());
   }
 
   get entityTypeIcon(): string {
-    return getEntityTypeIcon(this.attraction.entityType, this.attraction);
+    return getEntityTypeIcon(this.attraction().entityType, this.attraction());
   }
 
   get showStatusChip(): boolean {
@@ -365,24 +368,24 @@ export class AttractionCardComponent implements OnInit, OnChanges {
   }
 
   get showAttractionType(): boolean {
-    const type = this.attraction.attractionType?.trim();
+    const type = this.attraction().attractionType?.trim();
     return !!type && type.toUpperCase() !== 'UNKNOWN';
   }
 
   get attractionTypeLabel(): string {
-    return formatAttractionTypeLabel(this.attraction.attractionType ?? '');
+    return formatAttractionTypeLabel(this.attraction().attractionType ?? '');
   }
 
   get waitClass(): string {
-    return getWaitTimeClass(this.attraction.waitTime, this.isOpen);
+    return getWaitTimeClass(this.attraction().waitTime, this.isOpen);
   }
 
   get waitDisplay(): string {
-    return formatWaitTime(this.attraction.waitTime, this.isOpen);
+    return formatWaitTime(this.attraction().waitTime, this.isOpen);
   }
 
   private getWaitValueKey(): string {
-    return `${this.attraction.displayStatus}|${this.attraction.waitTime ?? 'null'}`;
+    return `${this.attraction().displayStatus}|${this.attraction().waitTime ?? 'null'}`;
   }
 
   private getWaitValueText(): string {
@@ -416,12 +419,12 @@ export class AttractionCardComponent implements OnInit, OnChanges {
 
   get operatingHoursLabel(): string | null {
     void this.uiTick;
-    return getRelevantOperatingHoursLabel(this.attraction);
+    return getRelevantOperatingHoursLabel(this.attraction());
   }
 
   get relevantShowTimes(): string[] {
     void this.uiTick;
-    return getRelevantShowTimes(this.attraction.showtimes);
+    return getRelevantShowTimes(this.attraction().showtimes);
   }
 
   get previewShowTimes(): string[] {
@@ -469,12 +472,12 @@ export class AttractionCardComponent implements OnInit, OnChanges {
   }
 
   onFavoriteClick(): void {
-    this.favoriteToggle.emit(this.attraction.id);
+    this.favoriteToggle.emit(this.attraction().id);
   }
 
   onHideClick(event: Event): void {
     event.preventDefault();
     event.stopPropagation();
-    this.hideToggle.emit(this.attraction.id);
+    this.hideToggle.emit(this.attraction().id);
   }
 }

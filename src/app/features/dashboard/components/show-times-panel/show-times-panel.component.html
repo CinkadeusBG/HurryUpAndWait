@@ -4,7 +4,7 @@
   @if (tick$ | async; as tick) {
     @if (showsWithTimes(tick).length === 0) {
       <p class="empty-state">
-        @if (concealedCount > 0) {
+        @if (concealedCount() > 0) {
           Upcoming shows are hidden. Turn on Show hidden to see them.
         } @else {
           No upcoming show times for today.

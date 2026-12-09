@@ -2,12 +2,12 @@ import {
   AfterViewInit,
   Component,
   ElementRef,
-  Input,
   OnChanges,
   OnDestroy,
   SimpleChanges,
-  ViewChild,
-  ChangeDetectionStrategy
+  ChangeDetectionStrategy,
+  input,
+  viewChild
 } from '@angular/core';
 import { Chart, ChartConfiguration } from 'chart.js/auto';
 import {
@@ -61,16 +61,15 @@ export interface NetworkParkAvg {
   ],
 })
 export class BoardNetworkChartComponent implements AfterViewInit, OnChanges, OnDestroy {
-  @ViewChild('canvas', { static: true })
-  private readonly canvasRef!: ElementRef<HTMLCanvasElement>;
+  private readonly canvasRef = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
 
-  @Input() parks: NetworkParkAvg[] = [];
+  readonly parks = input<NetworkParkAvg[]>([]);
 
   private chart: Chart<'bar'> | null = null;
   private viewReady = false;
 
   get hasData(): boolean {
-    return this.parks.some((park) => park.averageWait !== null);
+    return this.parks().some((park) => park.averageWait !== null);
   }
 
   ngAfterViewInit(): void {
@@ -100,9 +99,9 @@ export class BoardNetworkChartComponent implements AfterViewInit, OnChanges, OnD
       return;
     }
 
-    const labels = this.parks.map((park) => park.label);
-    const values = this.parks.map((park) => park.averageWait ?? 0);
-    const colors = this.parks.map((park) =>
+    const labels = this.parks().map((park) => park.label);
+    const values = this.parks().map((park) => park.averageWait ?? 0);
+    const colors = this.parks().map((park) =>
       park.active ? park.accent : `${park.accent}99`
     );
 
@@ -131,7 +130,7 @@ export class BoardNetworkChartComponent implements AfterViewInit, OnChanges, OnD
           tooltip: {
             callbacks: {
               label: (ctx) => {
-                const park = this.parks[ctx.dataIndex];
+                const park = this.parks()[ctx.dataIndex];
                 return park?.averageWait === null
                   ? ' No data'
                   : ` ${park.averageWait} min avg`;
@@ -163,6 +162,6 @@ export class BoardNetworkChartComponent implements AfterViewInit, OnChanges, OnD
       },
     };
 
-    this.chart = new Chart(this.canvasRef.nativeElement, config);
+    this.chart = new Chart(this.canvasRef().nativeElement, config);
   }
 }

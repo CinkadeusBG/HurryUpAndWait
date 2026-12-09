@@ -1,9 +1,9 @@
-import { Injectable } from '@angular/core';
+import { Service } from '@angular/core';
 import { BehaviorSubject } from 'rxjs';
 
 const STORAGE_KEY = 'orlando-park-pulse-favorites';
 
-@Injectable({ providedIn: 'root' })
+@Service()
 export class FavoritesService {
   private readonly favoritesSubject = new BehaviorSubject<Set<string>>(
     this.loadFromStorage()

@@ -103,8 +103,7 @@
           <h2 class="card-title">Today's trend</h2>
           <p class="card-subtitle">Wait times collected today (Eastern)</p>
           <div class="card-content">
-            <app-wait-trend-chart
-              [entries]="todayEntries"
+            <app-wait-trend-chart [entries]="todayEntries"
               [timeZone]="timeZone"
               [large]="true"
               [palette]="{
@@ -113,7 +112,7 @@
                 grid: 'rgba(255, 255, 255, 0.08)',
                 text: '#8fa0c4'
               }"
-            ></app-wait-trend-chart>
+             />
           </div>
         </div>
       </div>
@@ -151,8 +150,7 @@
           <h2 class="card-title">Recent hours</h2>
           <p class="card-subtitle">Last 6 hours of collected snapshots</p>
           <div class="card-content">
-            <app-wait-trend-chart
-              [entries]="recentEntries"
+            <app-wait-trend-chart [entries]="recentEntries"
               [timeZone]="timeZone"
               [large]="true"
               [palette]="{
@@ -161,7 +159,7 @@
                 grid: 'rgba(255, 255, 255, 0.08)',
                 text: '#8fa0c4'
               }"
-            ></app-wait-trend-chart>
+             />
           </div>
         </div>
       </div>

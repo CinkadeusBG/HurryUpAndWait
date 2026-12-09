@@ -1,8 +1,8 @@
-import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
+import { Component, ChangeDetectionStrategy, input } from '@angular/core';
 
 @Component({
   selector: 'app-park-icon',
-  template: `<span class="park-emoji" aria-hidden="true">{{ emoji }}</span>`,
+  template: `<span class="park-emoji" aria-hidden="true">{{ emoji() }}</span>`,
   changeDetection: ChangeDetectionStrategy.Eager,
   styles: `
     :host {
@@ -19,5 +19,5 @@ import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
   `,
 })
 export class ParkIconComponent {
-  @Input({ required: true }) emoji!: string;
+  readonly emoji = input.required<string>();
 }

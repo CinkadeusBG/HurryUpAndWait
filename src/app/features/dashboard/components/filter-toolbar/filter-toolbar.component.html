@@ -6,7 +6,7 @@
         class="text-input"
         type="search"
         placeholder="Search rides & shows"
-        [ngModel]="search"
+        [ngModel]="search()"
         (ngModelChange)="searchChange.emit($event)"
         aria-label="Search attractions"
       />
@@ -15,7 +15,7 @@
     <button
       type="button"
       class="sort-toggle"
-      [class.is-longest]="sort === 'longest-wait'"
+      [class.is-longest]="sort() === 'longest-wait'"
       [attr.aria-label]="sortAriaLabel"
       [title]="sortLabel"
       (click)="toggleWaitSort()"

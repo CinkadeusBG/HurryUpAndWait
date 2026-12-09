@@ -1,6 +1,5 @@
 <div class="dashboard" [class.favorites-mode]="favoritesMode">
-  <app-park-header
-    [selectedResort]="selectedResort"
+  <app-park-header [selectedResort]="selectedResort"
     [selectedParkId]="selectedParkId"
     [parks]="parks"
     [parkLightningLanePricing]="parkLightningLanePricing"
@@ -16,7 +15,7 @@
     (parkChange)="onParkChange($event)"
     (favoritesModeChange)="onFavoritesModeChange($event)"
     (showHiddenChange)="onShowHiddenChange($event)"
-  ></app-park-header>
+   />
 
   @if (error) {
     <div class="banner banner--error error-banner" role="alert">
@@ -27,12 +26,11 @@
 
   <main class="dashboard-main">
     @if (activeTab === 'waits') {
-      <app-filter-toolbar
-        [search]="search"
+      <app-filter-toolbar [search]="search"
         [sort]="sort"
         (searchChange)="search = $event"
         (sortChange)="sort = $event"
-      ></app-filter-toolbar>
+       />
 
       <section class="attractions-section">
         @if (loading) {
@@ -46,8 +44,7 @@
         } @else if (openAttractions.length > 0) {
           <div class="attraction-grid">
             @for (attraction of openAttractions; track attraction.id) {
-              <app-attraction-card
-                [attraction]="attraction"
+              <app-attraction-card [attraction]="attraction"
                 [showParkName]="favoritesMode"
                 [parkTimezone]="parkTimezone"
                 [trendEntries]="sparklineTrendFor(attraction.id)"
@@ -55,15 +52,14 @@
                 [hidden]="isAttractionHidden(attraction.id)"
                 (favoriteToggle)="onFavoriteToggle($event)"
                 (hideToggle)="onHideToggle($event)"
-              ></app-attraction-card>
+               />
             }
           </div>
         }
       </section>
 
       @if (!loading) {
-        <app-closed-rides-panel
-          [closedAttractions]="closedAttractions"
+        <app-closed-rides-panel [closedAttractions]="closedAttractions"
           [showParkName]="favoritesMode"
           [parkTimezone]="parkTimezone"
           [sparklineTrends]="sparklineTrends"
@@ -71,39 +67,35 @@
           [hiddenIds]="hiddenIds"
           (favoriteToggle)="onFavoriteToggle($event)"
           (hideToggle)="onHideToggle($event)"
-        ></app-closed-rides-panel>
+         />
       }
     }
 
     @if (activeTab === 'hours') {
-      <app-park-hours-panel
-        [schedule]="schedule"
+      <app-park-hours-panel [schedule]="schedule"
         [resort]="selectedResort"
         [parkTimezone]="parkTimezone"
-      ></app-park-hours-panel>
+       />
     }
 
     @if (activeTab === 'shows') {
-      <app-show-times-panel
-        [shows]="shows"
+      <app-show-times-panel [shows]="shows"
         [hiddenIds]="hiddenIds"
         [concealedCount]="concealedShowCount"
         (hideToggle)="onHideToggle($event)"
-      ></app-show-times-panel>
+       />
     }
 
     @if (activeTab === 'stats') {
-      <app-quick-stats-panel
-        [openAttractions]="openAttractions"
+      <app-quick-stats-panel [openAttractions]="openAttractions"
         [closedCount]="closedAttractions.length"
         [parkCapacityScore]="parkCapacityScores[selectedParkId]"
         [parkIsOpen]="parkOpenByPark[selectedParkId]"
-      ></app-quick-stats-panel>
-      <app-park-ll-stats-panel
-        [parkId]="selectedParkId"
+       />
+      <app-park-ll-stats-panel [parkId]="selectedParkId"
         [resort]="selectedResort"
         [parkLightningLanePricing]="parkLightningLanePricing"
-      ></app-park-ll-stats-panel>
+       />
     }
   </main>
 

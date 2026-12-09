@@ -2,12 +2,12 @@ import {
   AfterViewInit,
   Component,
   ElementRef,
-  Input,
   OnChanges,
   OnDestroy,
   SimpleChanges,
-  ViewChild,
-  ChangeDetectionStrategy
+  ChangeDetectionStrategy,
+  input,
+  viewChild
 } from '@angular/core';
 import { Chart, ChartConfiguration } from 'chart.js/auto';
 import { WeatherHourlyPoint } from '../../../../core/models/weather.models';
@@ -17,9 +17,9 @@ import { formatShowTime } from '../../../../core/utils/attraction.utils';
 @Component({
   selector: 'app-board-weather-chart',
   template: `
-    <div class="chart-shell" [class.is-empty]="!hourly.length">
+    <div class="chart-shell" [class.is-empty]="!hourly().length">
       <canvas #canvas></canvas>
-      @if (!hourly.length) {
+      @if (!hourly().length) {
         <span class="empty-label">Forecast unavailable</span>
       }
     </div>
@@ -52,12 +52,11 @@ import { formatShowTime } from '../../../../core/utils/attraction.utils';
   ],
 })
 export class BoardWeatherChartComponent implements AfterViewInit, OnChanges, OnDestroy {
-  @ViewChild('canvas', { static: true })
-  private readonly canvasRef!: ElementRef<HTMLCanvasElement>;
+  private readonly canvasRef = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
 
-  @Input() hourly: WeatherHourlyPoint[] = [];
-  @Input() timezone = 'America/New_York';
-  @Input() accent = '#3b9eff';
+  readonly hourly = input<WeatherHourlyPoint[]>([]);
+  readonly timezone = input('America/New_York');
+  readonly accent = input('#3b9eff');
 
   private chart: Chart | null = null;
   private viewReady = false;
@@ -85,15 +84,16 @@ export class BoardWeatherChartComponent implements AfterViewInit, OnChanges, OnD
     destroyChart(this.chart);
     this.chart = null;
 
-    if (!this.hourly.length) {
+    const hourly = this.hourly();
+    if (!hourly.length) {
       return;
     }
 
-    const labels = this.hourly.map((hour) =>
-      formatShowTime(hour.time, this.timezone).replace(/:00/, '')
+    const labels = hourly.map((hour) =>
+      formatShowTime(hour.time, this.timezone()).replace(/:00/, '')
     );
-    const temps = this.hourly.map((hour) => hour.temperatureF);
-    const rain = this.hourly.map((hour) =>
+    const temps = hourly.map((hour) => hour.temperatureF);
+    const rain = hourly.map((hour) =>
       hour.precipProbability === null ? null : hour.precipProbability
     );
 
@@ -218,6 +218,6 @@ export class BoardWeatherChartComponent implements AfterViewInit, OnChanges, OnD
       },
     };
 
-    this.chart = new Chart(this.canvasRef.nativeElement, config);
+    this.chart = new Chart(this.canvasRef().nativeElement, config);
   }
 }

@@ -1,11 +1,11 @@
 import {
   Component,
   DestroyRef,
-  Input,
   OnChanges,
   SimpleChanges,
   inject,
-  ChangeDetectionStrategy
+  ChangeDetectionStrategy,
+  input
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ResortId } from '../../../../core/constants/park.constants';
@@ -39,20 +39,19 @@ export class ParkLlStatsPanelComponent implements OnChanges {
   private readonly historicalData = inject(HistoricalDataService);
   private readonly destroyRef = inject(DestroyRef);
 
-  @Input({ required: true }) parkId!: string;
-  @Input({ required: true }) resort!: ResortId;
-  @Input() parkLightningLanePricing: Record<string, ParkLightningLanePricing> =
-    {};
+  readonly parkId = input.required<string>();
+  readonly resort = input.required<ResortId>();
+  readonly parkLightningLanePricing = input<Record<string, ParkLightningLanePricing>>({});
 
   historyLoading = false;
   historyRows: ParkLlHistoryRow[] = [];
 
   get showPanel(): boolean {
-    return this.resort === 'wdw';
+    return this.resort() === 'wdw';
   }
 
   get pricing(): ParkLightningLanePricing | null {
-    const entry = this.parkLightningLanePricing[this.parkId];
+    const entry = this.parkLightningLanePricing()[this.parkId()];
     if (!entry || !hasLightningLanePricePair(entry.multiPass, entry.premierPass)) {
       return null;
     }
@@ -71,14 +70,15 @@ export class ParkLlStatsPanelComponent implements OnChanges {
   }
 
   private loadHistory(): void {
-    if (this.resort !== 'wdw' || !this.parkId) {
+    const parkId = this.parkId();
+    if (this.resort() !== 'wdw' || !parkId) {
       this.historyRows = [];
       return;
     }
 
     this.historyLoading = true;
     this.historicalData
-      .getParkLlHistory(this.parkId)
+      .getParkLlHistory(parkId)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((entries) => {
         this.historyRows = this.buildHistoryRows(entries);

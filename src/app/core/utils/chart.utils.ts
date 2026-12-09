@@ -913,6 +913,6 @@ export function ensureWaitTrendCrosshairPlugin(): void {
   }
 }
 
-export function destroyChart(chart: Chart | null | undefined): void {
+export function destroyChart(chart: Pick<Chart, 'destroy'> | null | undefined): void {
   chart?.destroy();
 }

@@ -1,9 +1,11 @@
 import { Routes } from '@angular/router';
-import { DashboardComponent } from './features/dashboard/dashboard.component';
-import { RideDetailComponent } from './features/ride-detail/ride-detail.component';
 
 export const routes: Routes = [
-  { path: '', component: DashboardComponent },
+  {
+    path: '',
+    loadComponent: () =>
+      import('./features/dashboard/dashboard.component').then((m) => m.DashboardComponent),
+  },
   {
     path: 'dashboard',
     loadComponent: () =>
@@ -11,6 +13,10 @@ export const routes: Routes = [
         (m) => m.InfoChannelComponent
       ),
   },
-  { path: 'ride/:parkId/:attractionId', component: RideDetailComponent },
+  {
+    path: 'ride/:parkId/:attractionId',
+    loadComponent: () =>
+      import('./features/ride-detail/ride-detail.component').then((m) => m.RideDetailComponent),
+  },
   { path: '**', redirectTo: '' },
 ];

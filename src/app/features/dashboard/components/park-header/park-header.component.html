@@ -34,7 +34,7 @@
         <span class="title-copy">
           <p class="eyebrow">{{ appName }}</p>
           <h1 class="title">
-            <span class="title-full">{{ favoritesMode ? 'My Favorites' : 'Live Wait Times' }}</span>
+            <span class="title-full">{{ favoritesMode() ? 'My Favorites' : 'Live Wait Times' }}</span>
             <span class="title-compact">{{ compactTitle }}</span>
           </h1>
         </span>
@@ -124,8 +124,8 @@
           <button
             type="button"
             class="segmented__btn"
-            [attr.aria-pressed]="selectedResort === option.value"
-            [disabled]="favoritesMode"
+            [attr.aria-pressed]="selectedResort() === option.value"
+            [disabled]="favoritesMode()"
             (click)="onResortSelect(option.value)"
           >
             <span class="label-full">{{ option.label }}</span>
@@ -138,53 +138,53 @@
     <button
       type="button"
       class="favorites-toggle"
-      [class.active]="favoritesMode"
+      [class.active]="favoritesMode()"
       (click)="onFavoritesToggle()"
-      [attr.aria-pressed]="favoritesMode"
+      [attr.aria-pressed]="favoritesMode()"
     >
       <i class="pi pi-star-fill"></i>
       <span>Favorites</span>
-      @if (favoriteCount > 0) {
-        <span class="favorites-count">{{ favoriteCount }}</span>
+      @if (favoriteCount() > 0) {
+        <span class="favorites-count">{{ favoriteCount() }}</span>
       }
     </button>
 
     <button
       type="button"
       class="hidden-toggle"
-      [class.active]="showHidden"
+      [class.active]="showHidden()"
       (click)="onShowHiddenToggle()"
-      [attr.aria-pressed]="showHidden"
+      [attr.aria-pressed]="showHidden()"
       [attr.aria-label]="showHiddenLabel"
       [title]="showHiddenLabel"
     >
-      <i [class]="showHidden ? 'pi pi-eye' : 'pi pi-eye-slash'" aria-hidden="true"></i>
-      <span class="hidden-toggle-label">{{ showHidden ? 'All' : 'Hidden' }}</span>
-      @if (hiddenCount > 0) {
-        <span class="favorites-count">{{ hiddenCount }}</span>
+      <i [class]="showHidden() ? 'pi pi-eye' : 'pi pi-eye-slash'" aria-hidden="true"></i>
+      <span class="hidden-toggle-label">{{ showHidden() ? 'All' : 'Hidden' }}</span>
+      @if (hiddenCount() > 0) {
+        <span class="favorites-count">{{ hiddenCount() }}</span>
       }
     </button>
   </div>
 
   <div class="park-selector-row">
-    @if (favoritesMode) {
+    @if (favoritesMode()) {
       <p class="favorites-hint">Showing starred attractions across all parks and resorts.</p>
     } @else {
       <div class="park-chip-scroll" role="tablist" aria-label="Select park">
-        @for (park of parks; track park.id) {
+        @for (park of parks(); track park.id) {
           <button
             type="button"
             class="park-chip"
             role="tab"
-            [attr.aria-selected]="park.id === selectedParkId"
-            [class.active]="park.id === selectedParkId"
+            [attr.aria-selected]="park.id === selectedParkId()"
+            [class.active]="park.id === selectedParkId()"
             [class.has-lightning-lane-pricing]="
               showParkLightningLanePricing && parkLightningLanePrices(park.id)
             "
             [attr.aria-label]="parkLightningLaneAriaLabel(park) ?? park.shortName"
             (click)="onParkSelect(park.id)"
           >
-            <app-park-icon [emoji]="park.emoji"></app-park-icon>
+            <app-park-icon [emoji]="park.emoji" />
             @if (parkCapacityScore(park.id); as capacity) {
               <span
                 class="capacity-dot"

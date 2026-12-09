@@ -1,15 +1,14 @@
 import {
   Component,
   DestroyRef,
-  EventEmitter,
-  Input,
   NgZone,
   OnChanges,
   OnInit,
-  Output,
   SimpleChanges,
   inject,
-  ChangeDetectionStrategy
+  ChangeDetectionStrategy,
+  input,
+  output
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
@@ -69,24 +68,23 @@ export class ParkHeaderComponent implements OnInit, OnChanges {
     weather: null,
   };
 
-  @Input({ required: true }) selectedResort!: ResortId;
-  @Input({ required: true }) selectedParkId!: string;
-  @Input({ required: true }) parks!: ParkConfig[];
-  @Input() parkLightningLanePricing: Record<string, ParkLightningLanePricing> =
-    {};
-  @Input() parkCapacityScores: Record<string, ParkCapacityScore> = {};
-  @Input() parkOpenByPark: Record<string, boolean> = {};
-  @Input() lastRefreshed: Date | null = null;
-  @Input() parkTimezone = 'America/New_York';
-  @Input() favoritesMode = false;
-  @Input() favoriteCount = 0;
-  @Input() showHidden = false;
-  @Input() hiddenCount = 0;
+  readonly selectedResort = input.required<ResortId>();
+  readonly selectedParkId = input.required<string>();
+  readonly parks = input.required<ParkConfig[]>();
+  readonly parkLightningLanePricing = input<Record<string, ParkLightningLanePricing>>({});
+  readonly parkCapacityScores = input<Record<string, ParkCapacityScore>>({});
+  readonly parkOpenByPark = input<Record<string, boolean>>({});
+  readonly lastRefreshed = input<Date | null>(null);
+  readonly parkTimezone = input('America/New_York');
+  readonly favoritesMode = input(false);
+  readonly favoriteCount = input(0);
+  readonly showHidden = input(false);
+  readonly hiddenCount = input(0);
 
-  @Output() resortChange = new EventEmitter<ResortId>();
-  @Output() parkChange = new EventEmitter<string>();
-  @Output() favoritesModeChange = new EventEmitter<boolean>();
-  @Output() showHiddenChange = new EventEmitter<boolean>();
+  readonly resortChange = output<ResortId>();
+  readonly parkChange = output<string>();
+  readonly favoritesModeChange = output<boolean>();
+  readonly showHiddenChange = output<boolean>();
 
   readonly appName = APP_NAME;
   readonly refreshRingCircumference = 2 * Math.PI * this.refreshRingRadius;
@@ -115,7 +113,7 @@ export class ParkHeaderComponent implements OnInit, OnChanges {
   }
 
   ngOnInit(): void {
-    this.resort$.next(this.selectedResort);
+    this.resort$.next(this.selectedResort());
     this.syncTimeBoundValues();
     this.compactQuery = window.matchMedia('(max-width: 720px)');
     this.isPhone = this.compactQuery.matches;
@@ -129,12 +127,12 @@ export class ParkHeaderComponent implements OnInit, OnChanges {
   }
 
   get compactTitle(): string {
-    if (this.favoritesMode) {
+    if (this.favoritesMode()) {
       return 'Favorites';
     }
 
     return (
-      this.parks.find((park) => park.id === this.selectedParkId)?.shortName ??
+      this.parks().find((park) => park.id === this.selectedParkId())?.shortName ??
       'Wait times'
     );
   }
@@ -209,7 +207,7 @@ export class ParkHeaderComponent implements OnInit, OnChanges {
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['selectedResort']) {
-      this.resort$.next(this.selectedResort);
+      this.resort$.next(this.selectedResort());
     }
 
     if (changes['lastRefreshed'] || changes['parkTimezone']) {
@@ -219,15 +217,15 @@ export class ParkHeaderComponent implements OnInit, OnChanges {
   }
 
   get theme() {
-    return RESORT_THEMES[this.selectedResort];
+    return RESORT_THEMES[this.selectedResort()];
   }
 
   get showParkLightningLanePricing(): boolean {
-    return this.selectedResort === 'wdw' && !this.favoritesMode;
+    return this.selectedResort() === 'wdw' && !this.favoritesMode();
   }
 
   parkLightningLanePrices(parkId: string): ParkLightningLanePricing | null {
-    const pricing = this.parkLightningLanePricing[parkId];
+    const pricing = this.parkLightningLanePricing()[parkId];
     if (!pricing || !hasLightningLanePricePair(pricing.multiPass, pricing.premierPass)) {
       return null;
     }
@@ -235,16 +233,16 @@ export class ParkHeaderComponent implements OnInit, OnChanges {
   }
 
   parkCapacityScore(parkId: string): ParkCapacityScore | null {
-    if (!this.parkOpenByPark[parkId]) {
+    if (!this.parkOpenByPark()[parkId]) {
       return null;
     }
 
-    return this.parkCapacityScores[parkId] ?? null;
+    return this.parkCapacityScores()[parkId] ?? null;
   }
 
   parkCapacityAriaLabel(park: ParkConfig): string | null {
     const score = this.parkCapacityScore(park.id);
-    if (!score || this.favoritesMode) {
+    if (!score || this.favoritesMode()) {
       return null;
     }
 
@@ -271,7 +269,7 @@ export class ParkHeaderComponent implements OnInit, OnChanges {
   }
 
   parkTimeAriaLabel(): string {
-    return `Local park time ${this.parkLocalTime} ${formatParkTimezoneAbbr(this.parkTimezone)}`;
+    return `Local park time ${this.parkLocalTime} ${formatParkTimezoneAbbr(this.parkTimezone())}`;
   }
 
   weatherAriaLabel(): string {
@@ -284,30 +282,32 @@ export class ParkHeaderComponent implements OnInit, OnChanges {
   }
 
   private syncTimeBoundValues(): void {
-    this.parkLocalTime = formatParkClockTime(this.parkTimezone);
+    this.parkLocalTime = formatParkClockTime(this.parkTimezone());
     this.refreshRingOffset = this.computeRefreshRingOffset();
     this.refreshAriaLabelText = this.buildRefreshAriaLabel();
   }
 
   private computeRefreshRingOffset(): number {
-    if (!this.lastRefreshed) {
+    const lastRefreshed = this.lastRefreshed();
+    if (!lastRefreshed) {
       return this.refreshRingCircumference;
     }
 
-    const elapsed = Date.now() - this.lastRefreshed.getTime();
+    const elapsed = Date.now() - lastRefreshed.getTime();
     const progress = Math.min(1, Math.max(0, elapsed / REFRESH_INTERVAL_MS));
     return this.refreshRingCircumference * (1 - progress);
   }
 
   private buildRefreshAriaLabel(): string {
-    if (!this.lastRefreshed) {
+    const lastRefreshed = this.lastRefreshed();
+    if (!lastRefreshed) {
       return 'Waiting for first data refresh';
     }
 
-    const elapsed = Date.now() - this.lastRefreshed.getTime();
+    const elapsed = Date.now() - lastRefreshed.getTime();
     const remainingMs = Math.max(0, REFRESH_INTERVAL_MS - elapsed);
     const remainingMin = Math.ceil(remainingMs / 60000);
-    const updated = formatRelativeUpdated(this.lastRefreshed.toISOString());
+    const updated = formatRelativeUpdated(lastRefreshed.toISOString());
 
     if (remainingMs <= 0) {
       return `Updated ${updated}. Refreshing soon`;
@@ -319,40 +319,40 @@ export class ParkHeaderComponent implements OnInit, OnChanges {
   }
 
   onResortSelect(resort: ResortId): void {
-    if (this.favoritesMode) {
+    if (this.favoritesMode()) {
       this.favoritesModeChange.emit(false);
     }
-    if (resort !== this.selectedResort) {
+    if (resort !== this.selectedResort()) {
       this.resortChange.emit(resort);
     }
   }
 
   onParkSelect(parkId: string): void {
-    if (this.favoritesMode) {
+    if (this.favoritesMode()) {
       this.favoritesModeChange.emit(false);
     }
-    if (parkId !== this.selectedParkId) {
+    if (parkId !== this.selectedParkId()) {
       this.parkChange.emit(parkId);
     }
   }
 
   onFavoritesToggle(): void {
-    this.favoritesModeChange.emit(!this.favoritesMode);
+    this.favoritesModeChange.emit(!this.favoritesMode());
   }
 
   get showHiddenLabel(): string {
-    if (this.showHidden) {
+    if (this.showHidden()) {
       return 'Showing hidden attractions. Tap to hide them again.';
     }
 
-    if (this.hiddenCount > 0) {
-      return `Show ${this.hiddenCount} hidden attraction${this.hiddenCount === 1 ? '' : 's'}`;
+    if (this.hiddenCount() > 0) {
+      return `Show ${this.hiddenCount()} hidden attraction${this.hiddenCount() === 1 ? '' : 's'}`;
     }
 
     return 'Show hidden attractions';
   }
 
   onShowHiddenToggle(): void {
-    this.showHiddenChange.emit(!this.showHidden);
+    this.showHiddenChange.emit(!this.showHidden());
   }
 }

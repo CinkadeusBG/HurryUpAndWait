@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { Injectable, inject } from '@angular/core';
+import { inject, Service } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import {
   TURSO_AUTH_TOKEN,
@@ -30,7 +30,7 @@ type TursoArg =
   | { type: 'float'; value: string }
   | { type: 'text'; value: string };
 
-@Injectable({ providedIn: 'root' })
+@Service()
 export class TursoClientService {
   private readonly http = inject(HttpClient);
   private readonly pipelineUrl = this.toPipelineUrl(TURSO_DATABASE_URL);

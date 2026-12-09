@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Service } from '@angular/core';
 import { BehaviorSubject, Observable } from 'rxjs';
 import {
   BOARD_DEFAULT_ROTATION_MS,
@@ -11,7 +11,7 @@ import {
  * Board-only preferences (localStorage).
  * Interval-only for now; structure allows future options without migration churn.
  */
-@Injectable({ providedIn: 'root' })
+@Service()
 export class BoardSettingsService {
   private readonly rotationMsSubject = new BehaviorSubject<number>(
     this.loadRotationMs()

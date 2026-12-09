@@ -1,9 +1,9 @@
-import { Injectable } from '@angular/core';
+import { Service } from '@angular/core';
 import { BehaviorSubject } from 'rxjs';
 
 const STORAGE_KEY = 'orlando-park-pulse-hidden';
 
-@Injectable({ providedIn: 'root' })
+@Service()
 export class HiddenAttractionsService {
   private readonly hiddenSubject = new BehaviorSubject<Set<string>>(
     this.loadFromStorage()

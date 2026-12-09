@@ -6,10 +6,10 @@ import {
   Injector,
   OnDestroy,
   OnInit,
-  ViewChild,
   afterNextRender,
   inject,
-  ChangeDetectionStrategy
+  ChangeDetectionStrategy,
+  viewChild
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -91,9 +91,9 @@ export class RideDetailComponent implements OnInit, AfterViewInit, OnDestroy {
     averageWait: number | null;
   }[] = [];
 
-  @ViewChild('fifteenMinuteCanvas') fifteenMinuteCanvas?: ElementRef<HTMLCanvasElement>;
-  @ViewChild('dowCanvas') dowCanvas?: ElementRef<HTMLCanvasElement>;
-  @ViewChild('illCanvas') illCanvas?: ElementRef<HTMLCanvasElement>;
+  readonly fifteenMinuteCanvas = viewChild<ElementRef<HTMLCanvasElement>>('fifteenMinuteCanvas');
+  readonly dowCanvas = viewChild<ElementRef<HTMLCanvasElement>>('dowCanvas');
+  readonly illCanvas = viewChild<ElementRef<HTMLCanvasElement>>('illCanvas');
 
   private fifteenMinuteChart: Chart<'bar'> | null = null;
   private dowChart: Chart<'bar'> | null = null;
@@ -296,14 +296,15 @@ export class RideDetailComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   private renderIllChart(): void {
-    if (!this.illCanvas || !this.illHistory.length) {
+    const illCanvas = this.illCanvas();
+    if (!illCanvas || !this.illHistory.length) {
       return;
     }
 
     ensureWeekendChartPlugins();
     destroyChart(this.illChart);
     this.illChart = new Chart(
-      this.illCanvas.nativeElement,
+      illCanvas.nativeElement,
       buildIllDailyBarChartConfig(
         this.illHistory,
         {
@@ -341,10 +342,11 @@ export class RideDetailComponent implements OnInit, AfterViewInit, OnDestroy {
     const dowLabels = dow.map((bucket) => bucket.label);
     const dowValues = dow.map((bucket) => bucket.averageWait);
 
-    if (this.dowCanvas) {
+    const dowCanvas = this.dowCanvas();
+    if (dowCanvas) {
       destroyChart(this.dowChart);
       this.dowChart = new Chart(
-        this.dowCanvas.nativeElement,
+        dowCanvas.nativeElement,
         buildBarChartConfig(dowLabels, dowValues, palette, {
           weekendBarIndices: [...WEEKEND_DAY_INDICES],
         })
@@ -353,7 +355,8 @@ export class RideDetailComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   private renderFifteenMinuteChart(): void {
-    if (!this.fifteenMinuteCanvas || !this.fifteenMinuteBuckets.length) {
+    const fifteenMinuteCanvas = this.fifteenMinuteCanvas();
+    if (!fifteenMinuteCanvas || !this.fifteenMinuteBuckets.length) {
       return;
     }
 
@@ -366,7 +369,7 @@ export class RideDetailComponent implements OnInit, AfterViewInit, OnDestroy {
 
     destroyChart(this.fifteenMinuteChart);
     this.fifteenMinuteChart = new Chart(
-      this.fifteenMinuteCanvas.nativeElement,
+      fifteenMinuteCanvas.nativeElement,
       buildBarChartConfig(
         this.fifteenMinuteBuckets.map((bucket) => bucket.label),
         this.fifteenMinuteBuckets.map((bucket) => bucket.averageWait),

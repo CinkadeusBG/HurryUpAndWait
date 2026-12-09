@@ -58,7 +58,7 @@
         [attr.aria-selected]="i === parkIndex"
         (click)="selectPark(i)"
       >
-        <app-park-icon [emoji]="park.emoji"></app-park-icon>
+        <app-park-icon [emoji]="park.emoji" />
         <span>{{ park.shortName }}</span>
       </button>
     }
@@ -154,7 +154,7 @@
             <span class="metric-label">Avg wait</span>
           </div>
           <div class="metric">
-            <span class="metric-value" [ngClass]="capacityWordClass">{{ capacityLabel }}</span>
+            <span class="metric-value" [class]="capacityWordClass">{{ capacityLabel }}</span>
             <span class="metric-label">Crowd</span>
           </div>
           <div class="metric">
@@ -173,10 +173,9 @@
             <span class="avg-chart-sub">Park-wide · ~6h</span>
           </div>
           <div class="avg-chart-wrap">
-            <app-board-avg-wait-chart
-              [points]="avgWaitSeries"
+            <app-board-avg-wait-chart [points]="avgWaitSeries"
               [accent]="theme.accent"
-            ></app-board-avg-wait-chart>
+             />
           </div>
         </div>
 
@@ -245,10 +244,9 @@
         <span class="panel-sub">Top posted standbys</span>
       </div>
       <div class="chart-wrap">
-        <app-board-waits-chart
-          [rides]="chartRides"
+        <app-board-waits-chart [rides]="chartRides"
           [accent]="theme.accent"
-        ></app-board-waits-chart>
+         />
       </div>
     </section>
 
@@ -278,11 +276,10 @@
             }
           </div>
           <div class="weather-chart-wrap">
-            <app-board-weather-chart
-              [hourly]="forecast.hourly"
+            <app-board-weather-chart [hourly]="forecast.hourly"
               [timezone]="timezone"
               [accent]="theme.accent"
-            ></app-board-weather-chart>
+             />
           </div>
         </div>
       } @else if (forecast.loading) {
@@ -395,17 +392,16 @@
           <div class="insight-chart-card">
             <span class="insight-chart-label">Wait mix</span>
             <div class="insight-chart-wrap">
-              <app-board-band-mix-chart
-                [major]="insights.majorCount"
+              <app-board-band-mix-chart [major]="insights.majorCount"
                 [moderate]="insights.moderateCount"
                 [light]="insights.lightCount"
-              ></app-board-band-mix-chart>
+               />
             </div>
           </div>
           <div class="insight-chart-card wide">
             <span class="insight-chart-label">Network avg waits</span>
             <div class="insight-chart-wrap">
-              <app-board-network-chart [parks]="networkParkAvgs"></app-board-network-chart>
+              <app-board-network-chart [parks]="networkParkAvgs" />
             </div>
           </div>
         </div>

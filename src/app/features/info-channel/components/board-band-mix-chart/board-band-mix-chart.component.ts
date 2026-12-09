@@ -2,12 +2,12 @@ import {
   AfterViewInit,
   Component,
   ElementRef,
-  Input,
   OnChanges,
   OnDestroy,
   SimpleChanges,
-  ViewChild,
-  ChangeDetectionStrategy
+  ChangeDetectionStrategy,
+  input,
+  viewChild
 } from '@angular/core';
 import { Chart, ChartConfiguration } from 'chart.js/auto';
 import { destroyChart } from '../../../../core/utils/chart.utils';
@@ -50,18 +50,17 @@ import { destroyChart } from '../../../../core/utils/chart.utils';
   ],
 })
 export class BoardBandMixChartComponent implements AfterViewInit, OnChanges, OnDestroy {
-  @ViewChild('canvas', { static: true })
-  private readonly canvasRef!: ElementRef<HTMLCanvasElement>;
+  private readonly canvasRef = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
 
-  @Input() major = 0;
-  @Input() moderate = 0;
-  @Input() light = 0;
+  readonly major = input(0);
+  readonly moderate = input(0);
+  readonly light = input(0);
 
   private chart: Chart<'doughnut'> | null = null;
   private viewReady = false;
 
   get total(): number {
-    return this.major + this.moderate + this.light;
+    return this.major() + this.moderate() + this.light();
   }
 
   ngAfterViewInit(): void {
@@ -97,7 +96,7 @@ export class BoardBandMixChartComponent implements AfterViewInit, OnChanges, OnD
         labels: ['Major', 'Moderate', 'Light'],
         datasets: [
           {
-            data: [this.major, this.moderate, this.light],
+            data: [this.major(), this.moderate(), this.light()],
             backgroundColor: ['#f87171cc', '#fb923ccc', '#4ade80cc'],
             borderColor: ['#f87171', '#fb923c', '#4ade80'],
             borderWidth: 1.5,
@@ -133,6 +132,6 @@ export class BoardBandMixChartComponent implements AfterViewInit, OnChanges, OnD
       },
     };
 
-    this.chart = new Chart(this.canvasRef.nativeElement, config);
+    this.chart = new Chart(this.canvasRef().nativeElement, config);
   }
 }
