@@ -22,8 +22,12 @@ export const WEATHER_API_BASE_URL = 'https://api.open-meteo.com/v1';
 /** Turso (libSQL) database for historical wait-time snapshots. */
 export const TURSO_DATABASE_URL =
   'libsql://hurryupandwait-cinkadeus.aws-us-east-1.turso.io';
+/**
+ * Read-only on purpose: this ships in the public browser bundle, and the app
+ * never writes. The collectors keep their read-write token server-side.
+ */
 export const TURSO_AUTH_TOKEN =
-  'eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCJ9.eyJhIjoicnciLCJpYXQiOjE3ODM0NTk5NjcsImlkIjoiMDE5ZjNkZGEtYWIwMS03Zjk0LThmNzEtOGExYzUyZGUwNjNhIiwia2lkIjoickRfYWp0TWdTYzQ2Z3V2THpMLWpxOUhJZWk1dWVocVN2cTJNWjI1dWdJRSIsInJpZCI6IjlmY2FmYTIwLWI5NmYtNGE4Yi1hOGVlLTI2NjVjMDM0MTgyZiJ9.5EnKlVk1mjS_6zkMz_Nk6u0T4oXJKtatyjMXWT4KORbEPaBEJgxxUIm2GPh_28GeCYQbPt8pOK2pYds3_G-PDg';
+  'eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCJ9.eyJhIjoicm8iLCJpYXQiOjE3OTY4MzE1MDUsImlkIjoiMDE5ZjNkZGEtYWIwMS03Zjk0LThmNzEtOGExYzUyZGUwNjNhIiwia2lkIjoickRfYWp0TWdTYzQ2Z3V2THpMLWpxOUhJZWk1dWVocVN2cTJNWjI1dWdJRSIsInJpZCI6IjlmY2FmYTIwLWI5NmYtNGE4Yi1hOGVlLTI2NjVjMDM0MTgyZiJ9.AgM7ImIr_3lqp9wwsEEJ_uFEORmK-1HnWUFF21o7csYZP3ocPX5fyOrdxpL_qwHfyZ_uuUW0V6mqVgCBpDQ-Aw';
 export const HISTORICAL_DATA_RETENTION_DAYS = 45;
 export const REFRESH_INTERVAL_MS = 3 * 60 * 1000;
 export const WEATHER_REFRESH_INTERVAL_MS = 15 * 60 * 1000;
