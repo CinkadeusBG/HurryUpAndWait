@@ -140,9 +140,7 @@ export class RideDetailComponent {
   private readonly historyEntries = computed(() => this.history()?.entries ?? []);
   readonly hasHistory = computed(() => this.historyEntries().length > 0);
   readonly todayEntries = computed(() => getTodayEntries(this.historyEntries(), this.timeZone));
-  readonly recentEntries = computed(() =>
-    getRecentEntries(this.historyEntries(), 6, this.timeZone)
-  );
+  readonly recentEntries = computed(() => getRecentEntries(this.historyEntries(), 6));
   private readonly fifteenMinuteBuckets = computed(() =>
     computeFifteenMinuteAverages(this.historyEntries(), this.timeZone).filter(
       (bucket) => bucket.sampleCount > 0

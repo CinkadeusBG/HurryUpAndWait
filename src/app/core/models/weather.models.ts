@@ -43,8 +43,8 @@ export interface OpenMeteoCurrentResponse {
   };
   hourly?: {
     time: string[];
-    precipitation_probability?: Array<number | null>;
-    temperature_2m?: Array<number | null>;
-    weather_code?: Array<number | null>;
+    precipitation_probability?: (number | null)[];
+    temperature_2m?: (number | null)[];
+    weather_code?: (number | null)[];
   };
 }

@@ -58,7 +58,7 @@ export function bandRides(
 export function ridesToAvoid(
   attractions: AttractionViewModel[],
   limit = RIDES_TO_AVOID_LIMIT
-): Array<AttractionViewModel & { reason: string }> {
+): (AttractionViewModel & { reason: string })[] {
   const down = attractions
     .filter((item) => isRideEntity(item.entityType) && item.displayStatus === 'Down')
     .map((item) => ({ ...item, reason: 'Down' }));
@@ -78,7 +78,7 @@ export function ridesToAvoid(
   // Status issues first (down → refurb), then extreme waits.
   const merged = [...down, ...refurb, ...major];
   const seen = new Set<string>();
-  const unique: Array<AttractionViewModel & { reason: string }> = [];
+  const unique: (AttractionViewModel & { reason: string })[] = [];
 
   for (const item of merged) {
     if (seen.has(item.id)) {
@@ -257,7 +257,7 @@ export interface AvgWaitSeriesPoint {
  * (15-minute slots) for the park-pulse trend chart.
  */
 export function buildParkAverageWaitSeries(
-  rows: Array<{ timestamp: string; waitTime: number | null; parkId?: string }>,
+  rows: { timestamp: string; waitTime: number | null; parkId?: string }[],
   parkId: string,
   timezone: string,
   hours = 6

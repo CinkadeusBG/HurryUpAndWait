@@ -8,6 +8,8 @@ import {
 } from 'chart.js';
 
 declare module 'chart.js' {
+  // Declaration merging requires the same type parameter as chart.js's own interface, used or not.
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   interface PluginOptionsByType<TType extends ChartType = ChartType> {
     weekendBarHighlight?: {
       weekendIndices?: number[];
@@ -28,7 +30,6 @@ import { IllDailySnapshot, WaitTimeSnapshot } from '../models/historical.models'
 import { formatIllLocalDate, formatIllPriceCents } from './ill-display.utils';
 
 const DAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
-const FIFTEEN_MINUTES_MS = 15 * 60 * 1000;
 const ONE_HOUR_MS = 60 * 60 * 1000;
 const SLOTS_PER_DAY = 24 * 4;
 
@@ -297,8 +298,7 @@ export function formatCompactHourLabel(isoTimestamp: string, timeZone: string): 
 
 export function getRecentEntries(
   entries: WaitTimeSnapshot[],
-  hours: number,
-  timeZone: string
+  hours: number
 ): WaitTimeSnapshot[] {
   if (!entries.length) {
     return [];

@@ -6,21 +6,21 @@ import {
   TURSO_DATABASE_URL,
 } from '../constants/park.constants';
 
-type TursoCell = { type: string; value?: string };
-type TursoColumn = { name: string };
-type TursoExecuteResult = {
+interface TursoCell { type: string; value?: string }
+interface TursoColumn { name: string }
+interface TursoExecuteResult {
   cols: TursoColumn[];
   rows: TursoCell[][];
-};
-type TursoPipelineResponse = {
-  results: Array<{
+}
+interface TursoPipelineResponse {
+  results: {
     type: string;
     response?: {
       type: string;
       result?: TursoExecuteResult;
     };
-  }>;
-};
+  }[];
+}
 
 export type TursoRow = Record<string, string | number | null>;
 
@@ -35,7 +35,7 @@ export class TursoClientService {
   private readonly http = inject(HttpClient);
   private readonly pipelineUrl = this.toPipelineUrl(TURSO_DATABASE_URL);
 
-  async query(sql: string, args: Array<string | number | null> = []): Promise<TursoRow[]> {
+  async query(sql: string, args: (string | number | null)[] = []): Promise<TursoRow[]> {
     const stmt: { sql: string; args?: TursoArg[] } = { sql };
     if (args.length) {
       stmt.args = args.map((arg) => this.encodeArg(arg));

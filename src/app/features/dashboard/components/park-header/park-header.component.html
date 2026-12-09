@@ -30,6 +30,8 @@
           />
         </svg>
       </div>
+      <!-- The chevron button inside is the keyboard control; this wider tap target only serves pointers. -->
+      <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
       <div class="compact-title-btn" (click)="onCompactTitleClick()">
         <span class="title-copy">
           <p class="eyebrow">{{ appName }}</p>

@@ -191,7 +191,7 @@ function buildHourlyPoints(
 function resolvePrecipProbabilityNext3h(
   currentTime: string,
   hourlyTimes: string[],
-  probabilities: Array<number | null>
+  probabilities: (number | null)[]
 ): number | null {
   if (!hourlyTimes.length || !probabilities.length) {
     return null;

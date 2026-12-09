@@ -1,11 +1,11 @@
 # Orlando Park Pulse — Setup Guide
 
-Real-time Walt Disney World and Universal Orlando wait times dashboard built with Angular 17 and PrimeNG.
+Real-time Walt Disney World and Universal Orlando wait times dashboard built with Angular 22 — standalone components, signals, and zoneless change detection.
 
 ## Prerequisites
 
-- Node.js 18+ (Angular 17 officially supports 18–20; Node 22 may work with warnings)
-- npm 9+
+- Node.js ^22.22.3, ^24.15.0, or ≥ 26 (the versions Angular 22 supports; CI builds on Node 24)
+- npm 10+
 
 ## Quick Start (this repo)
 
@@ -16,39 +16,46 @@ npm start
 
 Open `http://localhost:4200`.
 
+```bash
+npm test -- --watch=false   # Vitest unit tests, single run
+npm run lint                # angular-eslint over TypeScript and templates
+npm run build               # production build with bundle budgets
+```
+
 ## Integrate into an existing Angular workspace
 
 ### 1. Install dependencies
 
 ```bash
-npm install primeng@17 primeicons
+npm install @angular/cdk chart.js primeicons@7.0.0
 ```
 
-### 2. Enable HttpClient and animations
+Keep `primeicons` pinned at 7.0.0: later releases are not MIT-licensed. There is no component library — the UI is native HTML styled in SCSS, with the CDK overlay for pop-overs.
+
+### 2. Enable HttpClient
 
 In `app.config.ts`:
 
 ```typescript
-import { provideHttpClient } from '@angular/common/http';
-import { provideAnimations } from '@angular/platform-browser/animations';
+import { provideHttpClient, withXhr } from '@angular/common/http';
 
 export const appConfig: ApplicationConfig = {
   providers: [
-    provideHttpClient(),
-    provideAnimations(),
+    provideHttpClient(withXhr()),
     // ...existing providers
   ],
 };
 ```
+
+The components are OnPush and keep their state in signals, so they run with or without zone.js. This app bootstraps zoneless (Angular 22's default) and does not use `@angular/animations`.
 
 ### 3. Add global styles
 
 In `src/styles.scss`:
 
 ```scss
-@import 'primeng/resources/themes/lara-dark-blue/theme.css';
-@import 'primeng/resources/primeng.min.css';
 @import 'primeicons/primeicons.css';
+@import '@angular/cdk/overlay-prebuilt.css';
 ```
 
 Copy the CSS variables and glassmorphism helpers from this project's `src/styles.scss`.
@@ -69,10 +76,12 @@ src/app/features/dashboard/
 ### 5. Register the route
 
 ```typescript
-import { DashboardComponent } from './features/dashboard/dashboard.component';
-
 export const routes: Routes = [
-  { path: '', component: DashboardComponent },
+  {
+    path: '',
+    loadComponent: () =>
+      import('./features/dashboard/dashboard.component').then((m) => m.DashboardComponent),
+  },
 ];
 ```
 
@@ -102,21 +111,11 @@ Defined in `src/app/core/constants/park.constants.ts`:
 
 ### Polling & refresh
 
-`ThemeParksService.watchPark()` uses `combineLatest` + `interval(180000)` for auto-refresh every 3 minutes. Call `refreshNow()` for manual refresh (header button or pull-to-refresh on mobile).
+`ThemeParksService.watchPark()` uses `combineLatest` + `interval(180000)` for auto-refresh every 3 minutes. `refreshNow()` triggers an immediate poll; the app has no manual-refresh control wired to it today.
 
-## PrimeNG components used
+## UI building blocks
 
-- `p-card` — attraction cards
-- `p-tag` / `p-badge` — status badges
-- `p-selectButton` — WDW vs Universal tabs
-- `p-dropdown` — sort & filter controls
-- `p-inputText` + `p-iconField` — search bar
-- `p-skeleton` — loading placeholders
-- `p-accordion` — closed rides section
-- `p-message` — error banner
-- `p-button` — refresh & favorites
-
-All are imported as standalone modules per component (tree-shakable).
+No component library. Cards, badges, tabs, the sort menu, search, skeletons, the closed-rides section and the error banner are native HTML elements styled in SCSS; the Live Board settings use a native `<dialog>`; show-time pop-overs use the Angular CDK overlay. Icons come from PrimeIcons 7.0.0 (CSS font only).
 
 ## Local persistence
 
@@ -125,6 +124,12 @@ All are imported as standalone modules per component (tree-shakable).
 | `orlando-park-pulse-resort` | localStorage | Last selected resort tab |
 | `orlando-park-pulse-park` | localStorage | Last selected park |
 | `orlando-park-pulse-favorites` | localStorage | Starred attraction IDs |
+| `orlando-park-pulse-favorites-mode` | localStorage | Favorites view on or off |
+| `orlando-park-pulse-hidden` | localStorage | Hidden attraction IDs |
+| `orlando-park-pulse-show-hidden` | localStorage | Whether hidden attractions are shown |
+| `orlando-park-pulse-board-rotation-ms` | localStorage | Live Board rotation interval |
+| `orlando-park-pulse-entity-metadata` | localStorage | Cached ThemeParks.wiki entity metadata |
+| `orlando-park-pulse-park-ll-seen…` | localStorage | Lightning Lane prices already seen today, per park |
 
 ## Project structure
 
@@ -303,7 +308,7 @@ python collect_ill_daily.py --ignore-hours
 
 ### Frontend (Turso reads)
 
-Connection settings: `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN` in `park.constants.ts`.
+Connection settings: `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN` in `park.constants.ts`. That token is **read-only on purpose**: it ships in the public bundle. Only the collectors use a read-write token, and it never goes in this repo.
 
 | Path | Purpose |
 |------|---------|

@@ -1,12 +1,12 @@
 # Hurry Up and Wait
 
-Real-time wait times, park hours, and show schedules for Walt Disney World and Universal Orlando — built with Angular 17 and PrimeNG.
+Real-time wait times, park hours, and show schedules for Walt Disney World and Universal Orlando — built with Angular 22 (standalone components, signals, zoneless change detection).
 
 Live data comes from [ThemeParks.wiki](https://themeparks.wiki). Weather uses [Open-Meteo](https://open-meteo.com/).
 
 ## Features
 
-- **Live Board (`/dashboard`)** — fullscreen hotel-style info channel that auto-rotates through all WDW + Universal parks (40s default, settings gear to change). Major / moderate / light wait bands, weather forecast, hours, Up Next shows, rides to avoid, insights, and Chart.js longest-wait bars. Left/right chevrons or arrow keys for manual advance. Linked from the main header as **Dashboard**.
+- **Live Board (`/dashboard`)** — fullscreen hotel-style info channel that auto-rotates through all WDW + Universal parks (40s default, settings gear to change). Major / moderate / light wait bands, weather forecast, hours, Up Next shows, rides to avoid, insights, and Chart.js longest-wait bars. Park chips or ← / → keys for manual advance. Linked from the main header as **Dashboard**.
 - **Historical wait trends** — Chart.js sparklines on ride cards and a detail page with today’s curve, hourly averages, and day-of-week patterns (Turso)
 - **Lightning Lane pricing** — live MLL/LLPP on the park Stats tab; individual ILL on ride cards and ride detail pages with end-of-day history (Turso)
 - **Live wait times** — color-coded cards with smooth fade updates on refresh
@@ -34,7 +34,7 @@ Live data comes from [ThemeParks.wiki](https://themeparks.wiki). Weather uses [O
 
 ## Quick start
 
-**Prerequisites:** Node.js 18+ and npm 9+
+**Prerequisites:** Node.js ^22.22.3, ^24.15.0, or ≥ 26 (the versions Angular 22 supports; CI builds on Node 24) and npm 10+
 
 ```bash
 npm install
@@ -45,18 +45,21 @@ Open [http://localhost:4200](http://localhost:4200).
 
 ```bash
 npm run build    # production build → dist/orlando-park-pulse
-npm test         # unit tests (Karma)
+npm test         # unit tests (Vitest; add -- --watch=false for a single run)
+npm run lint     # ESLint with angular-eslint (TypeScript + templates)
 ```
 
 ## Tech stack
 
-- Angular 17 (standalone components)
-- PrimeNG 17 + PrimeIcons
+- Angular 22 — standalone components, signal inputs/queries/state, OnPush by default, zoneless (no zone.js)
+- Native HTML controls styled in SCSS, plus the Angular CDK overlay for pop-overs; no component library
+- PrimeIcons 7.0.0 for icons — pinned, because later PrimeIcons releases are not MIT-licensed
 - Chart.js 4 for historical wait-time visualizations
 - [Turso](https://turso.tech/) (libSQL) for historical wait-time storage
 - ThemeParks.wiki API for live/schedule data
 - Open-Meteo for resort weather
 - SCSS with resort-themed CSS variables (Disney blue/gold, Universal purple/orange)
+- Vitest (jsdom) through the Angular CLI `unit-test` builder; ESLint via angular-eslint
 
 ## Project layout
 
@@ -83,7 +86,7 @@ src/app/
 | **URL** | `/dashboard` (local: `http://localhost:4201/dashboard`, Pages: `…/HurryUpAndWait/dashboard`) |
 | **Entry** | **Dashboard** button in the main app header |
 | **Rotation** | All 7 parks in order; default **40s**; gear icon → interval only (15–120s, stored in `localStorage`) |
-| **Manual** | Semi-transparent side chevrons or ← / → keys |
+| **Manual** | Park chips or ← / → keys |
 | **Data** | Same live ThemeParks.wiki feed as the home app, Open-Meteo hourly forecast, park capacity insights |
 
 Deploy uses the existing `deploy-pages.yml` workflow. After build it copies `index.html` → `404.html` so deep links like `/dashboard` work on GitHub Pages (project sites have no server rewrite for SPAs).
@@ -108,6 +111,7 @@ Legacy per-day JSON under `data/` and the GitHub Actions collector workflow have
 - **URL:** `libsql://hurryupandwait-cinkadeus.aws-us-east-1.turso.io`
 - **HTTP API:** `https://hurryupandwait-cinkadeus.aws-us-east-1.turso.io/v2/pipeline`
 - **Frontend config:** `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` in `src/app/core/constants/park.constants.ts`
+- **Token scope:** the frontend token is **read-only on purpose** — it ships in the public JavaScript bundle, so anyone can read it. Only the collectors hold a read-write token, and it never goes in this repo.
 
 #### Schema
 

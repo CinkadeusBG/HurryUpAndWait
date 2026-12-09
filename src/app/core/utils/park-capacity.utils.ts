@@ -493,7 +493,7 @@ export function buildParkCapacityHistoryContext(
 
 /** Groups raw Turso rows by park id for capacity history analysis. */
 export function groupCapacityHistoryByPark(
-  rows: Array<WaitTimeSnapshot & { parkId: string }>
+  rows: (WaitTimeSnapshot & { parkId: string })[]
 ): Record<string, WaitTimeSnapshot[]> {
   const grouped: Record<string, WaitTimeSnapshot[]> = {};
 

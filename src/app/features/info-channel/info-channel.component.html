@@ -361,7 +361,7 @@
             <span class="insight-label">Busiest</span>
             <strong>{{ insights().busiestRide?.name || '—' }}</strong>
             <span class="insight-meta">
-              @if (insights().busiestRide?.waitTime != null) {
+              @if ((insights().busiestRide?.waitTime ?? null) !== null) {
                 {{ insights().busiestRide!.waitTime }} min
               }
             </span>
@@ -370,7 +370,7 @@
             <span class="insight-label">Shortest</span>
             <strong>{{ insights().shortestRide?.name || '—' }}</strong>
             <span class="insight-meta">
-              @if (insights().shortestRide?.waitTime != null) {
+              @if ((insights().shortestRide?.waitTime ?? null) !== null) {
                 {{ insights().shortestRide!.waitTime }} min
               }
             </span>

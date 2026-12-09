@@ -157,7 +157,7 @@ export function buildLightningLanePurchaseMap(
 /** True when live/schedule signals show this ride sells Individual Lightning Lane. */
 export function isIndividualLightningLaneRide(
   item: LiveDataItem,
-  purchaseMap: Map<string, SchedulePurchase> = new Map()
+  purchaseMap = new Map<string, SchedulePurchase>()
 ): boolean {
   if (item.queue?.PAID_RETURN_TIME) {
     return true;
