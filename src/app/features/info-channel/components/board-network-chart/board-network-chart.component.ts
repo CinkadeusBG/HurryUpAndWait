@@ -24,7 +24,6 @@ export interface NetworkParkAvg {
 
 @Component({
   selector: 'app-board-network-chart',
-  standalone: true,
   template: `
     <div class="chart-shell" [class.is-empty]="!hasData">
       <canvas #canvas></canvas>

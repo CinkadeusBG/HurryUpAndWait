@@ -29,7 +29,6 @@ import {
 
 @Component({
   selector: 'app-wait-trend-chart',
-  standalone: true,
   template: `
     <div
       class="chart-shell"

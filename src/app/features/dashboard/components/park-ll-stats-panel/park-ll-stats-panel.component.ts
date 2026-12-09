@@ -30,7 +30,6 @@ interface ParkLlHistoryRow {
 
 @Component({
   selector: 'app-park-ll-stats-panel',
-  standalone: true,
   templateUrl: './park-ll-stats-panel.component.html',
   styleUrl: './park-ll-stats-panel.component.scss',
 })

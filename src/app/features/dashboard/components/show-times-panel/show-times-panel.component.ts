@@ -8,11 +8,10 @@ import {
 } from '../../../../core/utils/attraction.utils';
 
 @Component({
-  selector: 'app-show-times-panel',
-  standalone: true,
-  imports: [AsyncPipe],
-  templateUrl: './show-times-panel.component.html',
-  styleUrl: './show-times-panel.component.scss',
+    selector: 'app-show-times-panel',
+    imports: [AsyncPipe],
+    templateUrl: './show-times-panel.component.html',
+    styleUrl: './show-times-panel.component.scss'
 })
 export class ShowTimesPanelComponent {
   private readonly clock = inject(ClockService);

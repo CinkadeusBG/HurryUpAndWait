@@ -10,7 +10,6 @@ import {
 
 @Component({
   selector: 'app-park-hours-panel',
-  standalone: true,
   templateUrl: './park-hours-panel.component.html',
   styleUrl: './park-hours-panel.component.scss',
 })

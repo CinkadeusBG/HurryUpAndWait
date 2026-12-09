@@ -2,7 +2,6 @@ import { Component, Input } from '@angular/core';
 
 @Component({
   selector: 'app-park-icon',
-  standalone: true,
   template: `<span class="park-emoji" aria-hidden="true">{{ emoji }}</span>`,
   styles: `
     :host {

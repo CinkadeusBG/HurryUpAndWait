@@ -3,11 +3,10 @@ import { FormsModule } from '@angular/forms';
 import { SortOption } from '../../../../core/models/theme-parks.models';
 
 @Component({
-  selector: 'app-filter-toolbar',
-  standalone: true,
-  imports: [FormsModule],
-  templateUrl: './filter-toolbar.component.html',
-  styleUrl: './filter-toolbar.component.scss',
+    selector: 'app-filter-toolbar',
+    imports: [FormsModule],
+    templateUrl: './filter-toolbar.component.html',
+    styleUrl: './filter-toolbar.component.scss'
 })
 export class FilterToolbarComponent {
   @Input() search = '';

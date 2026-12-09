@@ -38,11 +38,10 @@ import {
 } from '../../../../core/utils/attraction.utils';
 
 @Component({
-  selector: 'app-park-header',
-  standalone: true,
-  imports: [RouterLink, ParkIconComponent],
-  templateUrl: './park-header.component.html',
-  styleUrl: './park-header.component.scss',
+    selector: 'app-park-header',
+    imports: [RouterLink, ParkIconComponent],
+    templateUrl: './park-header.component.html',
+    styleUrl: './park-header.component.scss'
 })
 export class ParkHeaderComponent implements OnInit, OnChanges {
   private readonly weatherService = inject(WeatherService);

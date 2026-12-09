@@ -19,7 +19,6 @@ import { classifyWaitBand, shortenAttractionName } from '../../utils/board-data.
 
 @Component({
   selector: 'app-board-waits-chart',
-  standalone: true,
   template: `
     <div class="chart-shell" [class.is-empty]="!rides.length">
       <canvas #canvas></canvas>

@@ -106,22 +106,21 @@ import {
 } from './utils/board-data.utils';
 
 @Component({
-  selector: 'app-info-channel',
-  standalone: true,
-  imports: [
-    DatePipe,
-    NgClass,
-    FormsModule,
-    RouterLink,
-    ParkIconComponent,
-    BoardWaitsChartComponent,
-    BoardAvgWaitChartComponent,
-    BoardBandMixChartComponent,
-    BoardNetworkChartComponent,
-    BoardWeatherChartComponent,
-  ],
-  templateUrl: './info-channel.component.html',
-  styleUrl: './info-channel.component.scss',
+    selector: 'app-info-channel',
+    imports: [
+        DatePipe,
+        NgClass,
+        FormsModule,
+        RouterLink,
+        ParkIconComponent,
+        BoardWaitsChartComponent,
+        BoardAvgWaitChartComponent,
+        BoardBandMixChartComponent,
+        BoardNetworkChartComponent,
+        BoardWeatherChartComponent,
+    ],
+    templateUrl: './info-channel.component.html',
+    styleUrl: './info-channel.component.scss'
 })
 export class InfoChannelComponent implements OnInit {
   private readonly themeParks = inject(ThemeParksService);

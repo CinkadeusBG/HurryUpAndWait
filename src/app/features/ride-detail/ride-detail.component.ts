@@ -47,14 +47,13 @@ import { forkJoin } from 'rxjs';
 import { WaitTrendChartComponent } from '../../shared/components/wait-trend-chart/wait-trend-chart.component';
 
 @Component({
-  selector: 'app-ride-detail',
-  standalone: true,
-  imports: [
-    RouterLink,
-    WaitTrendChartComponent,
-  ],
-  templateUrl: './ride-detail.component.html',
-  styleUrl: './ride-detail.component.scss',
+    selector: 'app-ride-detail',
+    imports: [
+        RouterLink,
+        WaitTrendChartComponent,
+    ],
+    templateUrl: './ride-detail.component.html',
+    styleUrl: './ride-detail.component.scss'
 })
 export class RideDetailComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);

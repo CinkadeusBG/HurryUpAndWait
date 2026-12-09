@@ -76,21 +76,20 @@ const PREF_KEYS = {
 } as const;
 
 @Component({
-  selector: 'app-dashboard',
-  standalone: true,
-  imports: [
-    FormsModule,
-    ParkHeaderComponent,
-    FilterToolbarComponent,
-    AttractionCardComponent,
-    ClosedRidesPanelComponent,
-    ParkHoursPanelComponent,
-    ShowTimesPanelComponent,
-    QuickStatsPanelComponent,
-    ParkLlStatsPanelComponent,
-  ],
-  templateUrl: './dashboard.component.html',
-  styleUrl: './dashboard.component.scss',
+    selector: 'app-dashboard',
+    imports: [
+        FormsModule,
+        ParkHeaderComponent,
+        FilterToolbarComponent,
+        AttractionCardComponent,
+        ClosedRidesPanelComponent,
+        ParkHoursPanelComponent,
+        ShowTimesPanelComponent,
+        QuickStatsPanelComponent,
+        ParkLlStatsPanelComponent,
+    ],
+    templateUrl: './dashboard.component.html',
+    styleUrl: './dashboard.component.scss'
 })
 export class DashboardComponent implements OnInit {
   private readonly themeParksService = inject(ThemeParksService);

@@ -4,14 +4,13 @@ import { AttractionViewModel } from '../../../../core/models/theme-parks.models'
 import { AttractionCardComponent } from '../attraction-card/attraction-card.component';
 
 @Component({
-  selector: 'app-closed-rides-panel',
-  standalone: true,
-  imports: [AttractionCardComponent],
-  templateUrl: './closed-rides-panel.component.html',
-  styleUrl: './closed-rides-panel.component.scss',
-  host: {
-    style: 'display: block; min-width: 0',
-  },
+    selector: 'app-closed-rides-panel',
+    imports: [AttractionCardComponent],
+    templateUrl: './closed-rides-panel.component.html',
+    styleUrl: './closed-rides-panel.component.scss',
+    host: {
+        style: 'display: block; min-width: 0',
+    }
 })
 export class ClosedRidesPanelComponent {
   @Input({ required: true }) closedAttractions: AttractionViewModel[] = [];

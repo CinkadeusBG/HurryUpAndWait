@@ -15,7 +15,6 @@ import { formatShowTime } from '../../../../core/utils/attraction.utils';
 
 @Component({
   selector: 'app-board-weather-chart',
-  standalone: true,
   template: `
     <div class="chart-shell" [class.is-empty]="!hourly.length">
       <canvas #canvas></canvas>

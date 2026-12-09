@@ -15,7 +15,6 @@ interface QuickStat {
 
 @Component({
   selector: 'app-quick-stats-panel',
-  standalone: true,
   templateUrl: './quick-stats-panel.component.html',
   styleUrl: './quick-stats-panel.component.scss',
 })

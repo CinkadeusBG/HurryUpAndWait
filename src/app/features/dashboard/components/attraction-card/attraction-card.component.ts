@@ -41,17 +41,16 @@ import {
 } from '../../../../core/utils/chart.utils';
 
 @Component({
-  selector: 'app-attraction-card',
-  standalone: true,
-  imports: [OverlayModule, RouterLink, WaitTrendChartComponent],
-  templateUrl: './attraction-card.component.html',
-  styleUrl: './attraction-card.component.scss',
-  host: {
-    '[class.status-down]': 'attraction.displayStatus === "Down"',
-    '[class.status-closed]': 'attraction.displayStatus === "Closed"',
-    '[class.status-refurbishment]': 'attraction.displayStatus === "Refurbishment"',
-    '[class.is-user-hidden]': 'hidden',
-  },
+    selector: 'app-attraction-card',
+    imports: [OverlayModule, RouterLink, WaitTrendChartComponent],
+    templateUrl: './attraction-card.component.html',
+    styleUrl: './attraction-card.component.scss',
+    host: {
+        '[class.status-down]': 'attraction.displayStatus === "Down"',
+        '[class.status-closed]': 'attraction.displayStatus === "Closed"',
+        '[class.status-refurbishment]': 'attraction.displayStatus === "Refurbishment"',
+        '[class.is-user-hidden]': 'hidden',
+    }
 })
 export class AttractionCardComponent implements OnInit, OnChanges {
   private readonly clock = inject(ClockService);

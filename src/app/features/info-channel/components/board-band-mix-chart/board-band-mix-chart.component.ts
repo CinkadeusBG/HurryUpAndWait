@@ -13,7 +13,6 @@ import { destroyChart } from '../../../../core/utils/chart.utils';
 
 @Component({
   selector: 'app-board-band-mix-chart',
-  standalone: true,
   template: `
     <div class="chart-shell" [class.is-empty]="total === 0">
       <canvas #canvas></canvas>

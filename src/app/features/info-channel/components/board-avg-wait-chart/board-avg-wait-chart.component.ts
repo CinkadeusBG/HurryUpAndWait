@@ -22,7 +22,6 @@ export interface AvgWaitPoint {
 
 @Component({
   selector: 'app-board-avg-wait-chart',
-  standalone: true,
   template: `
     <div class="chart-shell" [class.is-empty]="!points.length">
       <canvas #canvas></canvas>
