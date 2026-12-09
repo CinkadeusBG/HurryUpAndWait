@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy, input } from '@angular/core';
+import { Component, input } from '@angular/core';
 import { ResortId } from '../../../../core/constants/park.constants';
 import { ScheduleEntry } from '../../../../core/models/theme-parks.models';
 import {
@@ -11,7 +11,6 @@ import {
 @Component({
   selector: 'app-park-hours-panel',
   templateUrl: './park-hours-panel.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './park-hours-panel.component.scss',
 })
 export class ParkHoursPanelComponent {

@@ -56,7 +56,7 @@
 
     <h3 class="history-title">Daily history</h3>
 
-    @if (historyLoading) {
+    @if (historyLoading()) {
       <p class="empty-state">Loading Lightning Lane history…</p>
     } @else if (!hasHistory) {
       <p class="empty-state">
@@ -73,7 +73,7 @@
             </tr>
           </thead>
           <tbody>
-            @for (row of historyRows; track row.localDate) {
+            @for (row of historyRows(); track row.localDate) {
               <tr>
                 <td data-label="Date">{{ row.dateLabel }}</td>
                 <td data-label="Multi Pass">

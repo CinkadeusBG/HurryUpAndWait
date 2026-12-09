@@ -1,36 +1,29 @@
-import { Service } from '@angular/core';
-import { BehaviorSubject } from 'rxjs';
+import { Service, Signal, signal } from '@angular/core';
 
 const STORAGE_KEY = 'orlando-park-pulse-favorites';
 
 @Service()
 export class FavoritesService {
-  private readonly favoritesSubject = new BehaviorSubject<Set<string>>(
-    this.loadFromStorage()
-  );
+  private readonly favoritesState = signal<ReadonlySet<string>>(this.loadFromStorage());
 
-  readonly favorites$ = this.favoritesSubject.asObservable();
+  readonly favorites: Signal<ReadonlySet<string>> = this.favoritesState.asReadonly();
 
   isFavorite(id: string): boolean {
-    return this.favoritesSubject.value.has(id);
+    return this.favoritesState().has(id);
   }
 
   toggleFavorite(id: string): void {
-    const next = new Set(this.favoritesSubject.value);
+    const next = new Set(this.favoritesState());
     if (next.has(id)) {
       next.delete(id);
     } else {
       next.add(id);
     }
     this.persist(next);
-    this.favoritesSubject.next(next);
+    this.favoritesState.set(next);
   }
 
-  getSnapshot(): Set<string> {
-    return this.favoritesSubject.value;
-  }
-
-  private loadFromStorage(): Set<string> {
+  private loadFromStorage(): ReadonlySet<string> {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) {
@@ -43,7 +36,7 @@ export class FavoritesService {
     }
   }
 
-  private persist(favorites: Set<string>): void {
+  private persist(favorites: ReadonlySet<string>): void {
     localStorage.setItem(STORAGE_KEY, JSON.stringify([...favorites]));
   }
 }

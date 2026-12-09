@@ -1,45 +1,43 @@
 <section class="panel glass-panel">
   <h2 class="panel-title"><i class="pi pi-video" aria-hidden="true"></i>Show Times</h2>
 
-  @if (tick$ | async; as tick) {
-    @if (showsWithTimes(tick).length === 0) {
-      <p class="empty-state">
-        @if (concealedCount() > 0) {
-          Upcoming shows are hidden. Turn on Show hidden to see them.
-        } @else {
-          No upcoming show times for today.
-        }
-      </p>
-    } @else {
-      <ul class="show-list">
-        @for (show of showsWithTimes(tick); track show.id) {
-          <li class="show-item" [class.is-user-hidden]="isHidden(show.id)">
-            <button
-              type="button"
-              class="hide-ribbon"
-              [class.is-hidden]="isHidden(show.id)"
-              (click)="hideToggle.emit(show.id)"
-              [attr.aria-pressed]="isHidden(show.id)"
-              [attr.aria-label]="isHidden(show.id) ? 'Unhide ' + show.name : 'Hide ' + show.name"
-              [title]="isHidden(show.id) ? 'Unhide attraction' : 'Hide attraction'"
-            >
+  @if (showsWithTimes().length === 0) {
+    <p class="empty-state">
+      @if (concealedCount() > 0) {
+        Upcoming shows are hidden. Turn on Show hidden to see them.
+      } @else {
+        No upcoming show times for today.
+      }
+    </p>
+  } @else {
+    <ul class="show-list">
+      @for (show of showsWithTimes(); track show.id) {
+        <li class="show-item" [class.is-user-hidden]="isHidden(show.id)">
+          <button
+            type="button"
+            class="hide-ribbon"
+            [class.is-hidden]="isHidden(show.id)"
+            (click)="hideToggle.emit(show.id)"
+            [attr.aria-pressed]="isHidden(show.id)"
+            [attr.aria-label]="isHidden(show.id) ? 'Unhide ' + show.name : 'Hide ' + show.name"
+            [title]="isHidden(show.id) ? 'Unhide attraction' : 'Hide attraction'"
+          >
+            <i class="pi pi-ban" aria-hidden="true"></i>
+          </button>
+          <h3 class="show-name">{{ show.name }}</h3>
+          @if (isHidden(show.id)) {
+            <span class="hidden-tag">
               <i class="pi pi-ban" aria-hidden="true"></i>
-            </button>
-            <h3 class="show-name">{{ show.name }}</h3>
-            @if (isHidden(show.id)) {
-              <span class="hidden-tag">
-                <i class="pi pi-ban" aria-hidden="true"></i>
-                Hidden
-              </span>
+              Hidden
+            </span>
+          }
+          <div class="show-times">
+            @for (time of upcomingShowTimes(show); track time) {
+              <span class="time-chip">{{ time }}</span>
             }
-            <div class="show-times">
-              @for (time of upcomingShowTimes(show, tick); track time) {
-                <span class="time-chip">{{ time }}</span>
-              }
-            </div>
-          </li>
-        }
-      </ul>
-    }
+          </div>
+        </li>
+      }
+    </ul>
   }
 </section>

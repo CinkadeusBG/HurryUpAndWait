@@ -1,26 +1,21 @@
-import {
-  Component,
-  DestroyRef,
-  ElementRef,
-  OnInit,
-  inject,
-  ChangeDetectionStrategy
-} from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Component, computed, inject, signal } from '@angular/core';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import {
-  BehaviorSubject,
+  Observable,
   combineLatest,
+  distinctUntilChanged,
   forkJoin,
   interval,
   map,
   of,
+  scan,
+  shareReplay,
   startWith,
   switchMap,
 } from 'rxjs';
 import {
   DEFAULT_PARK_ID,
-  ParkConfig,
   REFRESH_INTERVAL_MS,
   RESORT_THEMES,
   RESORT_WEATHER_LOCATIONS,
@@ -35,13 +30,16 @@ import {
   AttractionViewModel,
   ParkDashboardState,
   ParkLiveBundle,
+  ScheduleEntry,
   SortOption,
 } from '../../core/models/theme-parks.models';
 import { FavoritesService } from '../../core/services/favorites.service';
 import { HiddenAttractionsService } from '../../core/services/hidden-attractions.service';
-import { ParkCapacityService } from '../../core/services/park-capacity.service';
+import {
+  ParkCapacityService,
+  ResortParkCapacityState,
+} from '../../core/services/park-capacity.service';
 import { ThemeParksService } from '../../core/services/theme-parks.service';
-import { ParkCapacityScore } from '../../core/utils/park-capacity.utils';
 import {
   filterAttractions,
   isClosedSectionAttraction,
@@ -76,6 +74,35 @@ const PREF_KEYS = {
   showHidden: 'orlando-park-pulse-show-hidden',
 } as const;
 
+interface FeedSource {
+  favoritesMode: boolean;
+  parkId: string;
+  resort: ResortId;
+}
+
+/** Live park data for one source (a park, or all parks in favorites mode). */
+interface ParkFeedState {
+  loading: boolean;
+  error: string | null;
+  lastRefreshed: Date | null;
+  schedule: ScheduleEntry[];
+  timezone: string;
+  /** Kept through refresh errors so the list does not blank out. */
+  attractions: AttractionViewModel[];
+  /** Replaced only when attractions are rebuilt, so sparklines refetch with each successful poll. */
+  sparklineParkIds: string[];
+  /** All-parks pricing from favorites mode; null for a single park. */
+  pricing: Record<string, ParkLightningLanePricing> | null;
+}
+
+interface SparklineData {
+  trends: Record<string, WaitTimeSnapshot[]>;
+  lastWaits: Record<string, WaitTimeSnapshot>;
+}
+
+const EMPTY_SPARKLINES: SparklineData = { trends: {}, lastWaits: {} };
+const EMPTY_CAPACITY: ResortParkCapacityState = { scores: {}, openByPark: {} };
+
 @Component({
     selector: 'app-dashboard',
     imports: [
@@ -90,48 +117,200 @@ const PREF_KEYS = {
         ParkLlStatsPanelComponent,
     ],
     templateUrl: './dashboard.component.html',
-    changeDetection: ChangeDetectionStrategy.Eager,
-    styleUrl: './dashboard.component.scss'
+    styleUrl: './dashboard.component.scss',
+    host: {
+        '[style.--accent-primary]': 'activeTheme().accent',
+        '[style.--accent-gold]': 'activeTheme().accentMuted',
+        '[style.--accent-glow]': 'activeTheme().accentGlow',
+        '[style.--resort-gradient]': 'activeTheme().gradient',
+        '[style.--resort-mesh]': 'activeTheme().mesh',
+    }
 })
-export class DashboardComponent implements OnInit {
+export class DashboardComponent {
   private readonly themeParksService = inject(ThemeParksService);
   private readonly historicalData = inject(HistoricalDataService);
   private readonly parkCapacityService = inject(ParkCapacityService);
   private readonly favoritesService = inject(FavoritesService);
   private readonly hiddenAttractions = inject(HiddenAttractionsService);
-  private readonly destroyRef = inject(DestroyRef);
-  private readonly host = inject(ElementRef<HTMLElement>);
 
-  selectedResort: ResortId = this.loadResort();
-  selectedParkId = this.loadParkId();
-  favoritesMode = this.loadFavoritesMode();
-  showHidden = this.loadShowHidden();
-  activeTab: BottomNavTab = 'waits';
-  favoriteCount = this.favoritesService.getSnapshot().size;
-  hiddenIds: ReadonlySet<string> = this.hiddenAttractions.getSnapshot();
+  readonly selectedResort = signal<ResortId>(this.loadResort());
+  readonly selectedParkId = signal(this.loadParkId());
+  readonly favoritesMode = signal(this.loadFavoritesMode());
+  readonly showHidden = signal(this.loadShowHidden());
+  readonly activeTab = signal<BottomNavTab>('waits');
+  readonly search = signal('');
+  readonly sort = signal<SortOption>('shortest-wait');
 
-  search = '';
-  sort: SortOption = 'shortest-wait';
+  readonly favoriteCount = computed(() => this.favoritesService.favorites().size);
+  readonly hiddenIds = this.hiddenAttractions.hidden;
 
-  loading = true;
-  error: string | null = null;
-  lastRefreshed: Date | null = null;
-  parkTimezone = RESORT_WEATHER_LOCATIONS[this.selectedResort].timezone;
-  schedule: import('../../core/models/theme-parks.models').ScheduleEntry[] = [];
-  parkLightningLanePricing: Record<string, ParkLightningLanePricing> = {};
-  parkCapacityScores: Record<string, ParkCapacityScore> = {};
-  parkOpenByPark: Record<string, boolean> = {};
-  sparklineTrends: Record<string, WaitTimeSnapshot[]> = {};
-  sparklineLastWaits: Record<string, WaitTimeSnapshot> = {};
+  /** The selected park's resort wins, so a park deep link themes correctly. */
+  protected readonly activeTheme = computed(
+    () => RESORT_THEMES[getParkById(this.selectedParkId())?.resort ?? this.selectedResort()]
+  );
 
-  private readonly parkId$ = new BehaviorSubject<string>(this.selectedParkId);
-  private readonly selectedResort$ = new BehaviorSubject<ResortId>(this.selectedResort);
-  private readonly favoritesMode$ = new BehaviorSubject<boolean>(this.favoritesMode);
-  private readonly parkLightningLanePricing$ = new BehaviorSubject<
-    Record<string, ParkLightningLanePricing>
-  >({});
-  private readonly sparklineParkIds$ = new BehaviorSubject<string[]>([]);
-  private allAttractions: AttractionViewModel[] = [];
+  private readonly feed$ = toObservable(
+    computed<FeedSource>(() => ({
+      favoritesMode: this.favoritesMode(),
+      parkId: this.selectedParkId(),
+      resort: this.selectedResort(),
+    }))
+  ).pipe(
+    switchMap((source) => this.watchFeed(source)),
+    shareReplay({ bufferSize: 1, refCount: true })
+  );
+
+  private readonly feed = toSignal(this.feed$, {
+    initialValue: this.emptyFeed(this.selectedResort()),
+  });
+
+  readonly loading = computed(() => this.feed().loading);
+  readonly error = computed(() => this.feed().error);
+  readonly lastRefreshed = computed(() => this.feed().lastRefreshed);
+  readonly schedule = computed(() => this.feed().schedule);
+  readonly parkTimezone = computed(() => this.feed().timezone);
+
+  private readonly builtAttractions = computed(() => this.feed().attractions);
+  private readonly feedPricing = computed(() => this.feed().pricing);
+
+  /** Favorite flags follow the live favorites set; favorites mode drops unfavorited rides at once. */
+  private readonly allAttractions = computed(() => {
+    const favoriteIds = this.favoritesService.favorites();
+    const withFlags = this.builtAttractions().map((item) => ({
+      ...item,
+      isFavorite: favoriteIds.has(item.id),
+    }));
+    return this.favoritesMode()
+      ? withFlags.filter((item) => favoriteIds.has(item.id))
+      : withFlags;
+  });
+
+  private readonly wdwPricing = toSignal(
+    this.themeParksService.watchWdwParkLightningLanePricing(),
+    { initialValue: {} }
+  );
+
+  readonly parkLightningLanePricing = computed(() => ({
+    ...this.wdwPricing(),
+    ...(this.feedPricing() ?? {}),
+  }));
+
+  private readonly parkLightningLanePricing$ = toObservable(this.parkLightningLanePricing);
+
+  private readonly capacity = toSignal(
+    toObservable(this.selectedResort).pipe(
+      switchMap((resort) =>
+        this.parkCapacityService
+          .watchResortParkCapacity(resort, this.parkLightningLanePricing$)
+          .pipe(startWith(EMPTY_CAPACITY))
+      )
+    ),
+    { initialValue: EMPTY_CAPACITY }
+  );
+
+  readonly parkCapacityScores = computed(() => this.capacity().scores);
+  readonly parkOpenByPark = computed(() => this.capacity().openByPark);
+
+  private readonly sparklines = toSignal(
+    combineLatest([
+      this.feed$.pipe(
+        map((state) => state.sparklineParkIds),
+        distinctUntilChanged()
+      ),
+      interval(REFRESH_INTERVAL_MS).pipe(startWith(0)),
+    ]).pipe(
+      switchMap(([parkIds]) => {
+        const ids = [...new Set(parkIds.filter(Boolean))];
+        if (!ids.length) {
+          return of(EMPTY_SPARKLINES);
+        }
+
+        return forkJoin({
+          trends: this.historicalData.getSparklineTrendsForParks(ids, 6),
+          lastWaits: this.historicalData.getLastKnownWaitsForParks(ids),
+        });
+      })
+    ),
+    { initialValue: EMPTY_SPARKLINES }
+  );
+
+  readonly sparklineTrends = computed(() => this.sparklines().trends);
+  readonly sparklineLastWaits = computed(() => this.sparklines().lastWaits);
+
+  readonly parks = computed(() => getParksForResort(this.selectedResort()));
+
+  readonly filteredAttractions = computed(() =>
+    sortAttractions(
+      filterAttractions(this.allAttractions(), this.search(), 'all', 'all'),
+      this.sort()
+    )
+  );
+
+  readonly openAttractions = computed(() =>
+    this.filteredAttractions().filter(
+      (item) => isMainListAttraction(item) && this.isListed(item)
+    )
+  );
+
+  readonly closedAttractions = computed(() =>
+    this.allAttractions().filter(
+      (item) => isClosedSectionAttraction(item) && this.isListed(item)
+    )
+  );
+
+  readonly hiddenInViewCount = computed(() => {
+    const hiddenIds = this.hiddenIds();
+    return this.allAttractions().filter((item) => hiddenIds.has(item.id)).length;
+  });
+
+  readonly concealedShowCount = computed(() => {
+    if (this.showHidden()) {
+      return 0;
+    }
+
+    const hiddenIds = this.hiddenIds();
+    return this.allAttractions().filter(
+      (item) => isPerformanceShow(item) && hiddenIds.has(item.id)
+    ).length;
+  });
+
+  readonly shows = computed(() =>
+    this.allAttractions().filter(
+      (item) => isPerformanceShow(item) && this.isListed(item)
+    )
+  );
+
+  private readonly concealedListCount = computed(() => {
+    if (this.showHidden()) {
+      return 0;
+    }
+
+    const hiddenIds = this.hiddenIds();
+    const openConcealed = this.filteredAttractions().filter(
+      (item) => isMainListAttraction(item) && hiddenIds.has(item.id)
+    ).length;
+    const closedConcealed = this.allAttractions().filter(
+      (item) => isClosedSectionAttraction(item) && hiddenIds.has(item.id)
+    ).length;
+    return openConcealed + closedConcealed;
+  });
+
+  readonly emptyStateMessage = computed(() => {
+    const concealed = this.concealedListCount();
+    if (concealed > 0) {
+      const noun = concealed === 1 ? 'attraction is' : 'attractions are';
+      const pronoun = concealed === 1 ? 'it' : 'them';
+      return `${concealed} matching ${noun} hidden. Use Show hidden to see ${pronoun}.`;
+    }
+
+    if (this.favoritesMode()) {
+      return this.favoriteCount() === 0
+        ? 'Tap the star on any attraction to build your favorites list.'
+        : 'No favorites match your current filters.';
+    }
+
+    return 'No matching attractions right now.';
+  });
 
   readonly bottomNav: { id: BottomNavTab; label: string; icon: string }[] = [
     { id: 'waits', label: 'Waits', icon: 'pi pi-stopwatch' },
@@ -140,195 +319,35 @@ export class DashboardComponent implements OnInit {
     { id: 'stats', label: 'Stats', icon: 'pi pi-chart-bar' },
   ];
 
-  ngOnInit(): void {
-    this.applyResortTheme();
-
-    combineLatest([this.favoritesMode$, this.parkId$])
-      .pipe(
-        switchMap(([favoritesMode, parkId]) => {
-          if (favoritesMode) {
-            return this.themeParksService
-              .watchAllParks()
-              .pipe(map((state) => ({ favoritesMode, state })));
-          }
-
-          return this.themeParksService
-            .watchPark(parkId)
-            .pipe(map((state) => ({ favoritesMode, parkId, state })));
-        }),
-        takeUntilDestroyed(this.destroyRef)
-      )
-      .subscribe((payload) => {
-        if (payload.favoritesMode) {
-          this.applyAllParksState(payload.state);
-          return;
-        }
-
-        this.applySingleParkState(payload.parkId, payload.state);
-      });
-
-    this.favoritesService.favorites$
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(() => {
-        this.favoriteCount = this.favoritesService.getSnapshot().size;
-        this.rebuildViewModels();
-      });
-
-    this.hiddenAttractions.hidden$
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((hiddenIds) => {
-        this.hiddenIds = hiddenIds;
-      });
-
-    this.themeParksService
-      .watchWdwParkLightningLanePricing()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((pricing) => {
-        this.parkLightningLanePricing = pricing;
-        this.parkLightningLanePricing$.next(pricing);
-      });
-
-    this.selectedResort$
-      .pipe(
-        switchMap((resort) =>
-          this.parkCapacityService.watchResortParkCapacity(
-            resort,
-            this.parkLightningLanePricing$
-          )
-        ),
-        takeUntilDestroyed(this.destroyRef)
-      )
-      .subscribe(({ scores, openByPark }) => {
-        this.parkCapacityScores = scores;
-        this.parkOpenByPark = openByPark;
-      });
-
-    combineLatest([
-      this.sparklineParkIds$,
-      interval(REFRESH_INTERVAL_MS).pipe(startWith(0)),
-    ])
-      .pipe(
-        switchMap(([parkIds]) => {
-          const ids = [...new Set(parkIds.filter(Boolean))];
-          if (!ids.length) {
-            return of({ trends: {}, lastWaits: {} });
-          }
-
-          return forkJoin({
-            trends: this.historicalData.getSparklineTrendsForParks(ids, 6),
-            lastWaits: this.historicalData.getLastKnownWaitsForParks(ids),
-          });
-        }),
-        takeUntilDestroyed(this.destroyRef)
-      )
-      .subscribe(({ trends, lastWaits }) => {
-        this.sparklineTrends = trends;
-        this.sparklineLastWaits = lastWaits;
-      });
-  }
-
-  get parks(): ParkConfig[] {
-    return getParksForResort(this.selectedResort);
-  }
-
-  get openAttractions(): AttractionViewModel[] {
-    return this.filteredAttractions.filter(
-      (item) => isMainListAttraction(item) && this.isListed(item)
-    );
-  }
-
-  get closedAttractions(): AttractionViewModel[] {
-    return this.allAttractions.filter(
-      (item) => isClosedSectionAttraction(item) && this.isListed(item)
-    );
-  }
-
-  get hiddenInViewCount(): number {
-    return this.allAttractions.filter((item) => this.hiddenIds.has(item.id)).length;
-  }
-
-  get concealedShowCount(): number {
-    if (this.showHidden) {
-      return 0;
-    }
-
-    return this.allAttractions.filter(
-      (item) => isPerformanceShow(item) && this.hiddenIds.has(item.id)
-    ).length;
-  }
-
-  get filteredAttractions(): AttractionViewModel[] {
-    const filtered = filterAttractions(this.allAttractions, this.search, 'all', 'all');
-    return sortAttractions(filtered, this.sort);
-  }
-
-  get shows(): AttractionViewModel[] {
-    return this.allAttractions.filter(
-      (item) => isPerformanceShow(item) && this.isListed(item)
-    );
-  }
-
-  get theme() {
-    return RESORT_THEMES[this.selectedResort];
-  }
-
   sparklineTrendFor(attractionId: string): WaitTimeSnapshot[] {
-    return this.sparklineTrends[attractionId] ?? [];
+    return this.sparklineTrends()[attractionId] ?? [];
   }
 
   sparklineLastWaitFor(attractionId: string): WaitTimeSnapshot | null {
-    return this.sparklineLastWaits[attractionId] ?? null;
-  }
-
-  get emptyStateMessage(): string {
-    const concealed = this.concealedListCount;
-    if (concealed > 0) {
-      const noun = concealed === 1 ? 'attraction is' : 'attractions are';
-      const pronoun = concealed === 1 ? 'it' : 'them';
-      return `${concealed} matching ${noun} hidden. Use Show hidden to see ${pronoun}.`;
-    }
-
-    if (this.favoritesMode) {
-      return this.favoriteCount === 0
-        ? 'Tap the star on any attraction to build your favorites list.'
-        : 'No favorites match your current filters.';
-    }
-
-    return 'No matching attractions right now.';
+    return this.sparklineLastWaits()[attractionId] ?? null;
   }
 
   onResortChange(resort: ResortId): void {
-    this.selectedResort = resort;
-    this.selectedResort$.next(resort);
+    this.selectedResort.set(resort);
     localStorage.setItem(PREF_KEYS.resort, resort);
-    this.clearResortCapacityState();
 
     const resortParks = getParksForResort(resort);
-    if (!resortParks.some((park) => park.id === this.selectedParkId)) {
+    if (!resortParks.some((park) => park.id === this.selectedParkId())) {
       this.onParkChange(resortParks[0].id);
-    } else {
-      this.applyResortTheme();
-      this.resetForNewDataSource();
-      this.parkId$.next(this.selectedParkId);
     }
   }
 
   onParkChange(parkId: string): void {
-    this.selectedParkId = parkId;
+    this.selectedParkId.set(parkId);
     localStorage.setItem(PREF_KEYS.park, parkId);
-    this.applyResortTheme();
-    this.resetForNewDataSource();
-    this.parkId$.next(parkId);
   }
 
   onFavoritesModeChange(enabled: boolean): void {
-    this.favoritesMode = enabled;
+    this.favoritesMode.set(enabled);
     localStorage.setItem(PREF_KEYS.favoritesMode, String(enabled));
-    this.resetForNewDataSource();
-    this.favoritesMode$.next(enabled);
 
     if (enabled) {
-      this.activeTab = 'waits';
+      this.activeTab.set('waits');
     }
   }
 
@@ -341,38 +360,80 @@ export class DashboardComponent implements OnInit {
   }
 
   onShowHiddenChange(enabled: boolean): void {
-    this.showHidden = enabled;
+    this.showHidden.set(enabled);
     localStorage.setItem(PREF_KEYS.showHidden, String(enabled));
   }
 
   isAttractionHidden(id: string): boolean {
-    return this.hiddenIds.has(id);
+    return this.hiddenIds().has(id);
   }
 
   setActiveTab(tab: BottomNavTab): void {
-    if (this.favoritesMode && tab !== 'waits') {
+    if (this.favoritesMode() && tab !== 'waits') {
       return;
     }
-    this.activeTab = tab;
+    this.activeTab.set(tab);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  private applySingleParkState(parkId: string, state: ParkDashboardState): void {
-    this.loading = state.loading && this.allAttractions.length === 0;
-    this.error = state.error;
-    this.lastRefreshed = state.lastRefreshed;
-    this.schedule = state.schedule;
+  /** A new source starts from an empty state, so the old park's data never shows under the new one. */
+  private watchFeed(source: FeedSource): Observable<ParkFeedState> {
+    const initial = this.emptyFeed(source.resort);
+    const updates$: Observable<(state: ParkFeedState) => ParkFeedState> = source.favoritesMode
+      ? this.themeParksService
+          .watchAllParks()
+          .pipe(map((all) => (state) => this.applyAllParksState(state, all, source.resort)))
+      : this.themeParksService
+          .watchPark(source.parkId)
+          .pipe(map((park) => (state) => this.applySingleParkState(state, park, source)));
 
-    if (!state.loading && !state.error) {
-      this.parkTimezone = state.timezone;
-      this.sparklineParkIds$.next([parkId]);
-      const parkConfig = getParkById(parkId);
-      this.allAttractions = this.buildAttractionsFromPark(
+    return updates$.pipe(
+      scan((state, update) => update(state), initial),
+      startWith(initial)
+    );
+  }
+
+  private emptyFeed(resort: ResortId): ParkFeedState {
+    return {
+      loading: true,
+      error: null,
+      lastRefreshed: null,
+      schedule: [],
+      timezone: RESORT_WEATHER_LOCATIONS[resort].timezone,
+      attractions: [],
+      sparklineParkIds: [],
+      pricing: null,
+    };
+  }
+
+  private applySingleParkState(
+    previous: ParkFeedState,
+    state: ParkDashboardState,
+    source: FeedSource
+  ): ParkFeedState {
+    const next: ParkFeedState = {
+      ...previous,
+      loading: state.loading && previous.attractions.length === 0,
+      error: state.error,
+      lastRefreshed: state.lastRefreshed,
+      schedule: state.schedule,
+    };
+
+    if (state.loading || state.error) {
+      return next;
+    }
+
+    const parkConfig = getParkById(source.parkId);
+    return {
+      ...next,
+      timezone: state.timezone,
+      sparklineParkIds: [source.parkId],
+      attractions: this.buildAttractionsFromPark(
         {
-          parkId,
+          parkId: source.parkId,
           parkName: parkConfig?.name ?? 'Park',
           parkShortName: parkConfig?.shortName ?? 'Park',
-          resort: parkConfig?.resort ?? this.selectedResort,
+          resort: parkConfig?.resort ?? source.resort,
           timezone: state.timezone,
           liveData: state.liveData,
           schedule: state.schedule,
@@ -380,21 +441,31 @@ export class DashboardComponent implements OnInit {
           entityMetadata: state.entityMetadata,
         },
         false
-      );
-    }
+      ),
+    };
   }
 
-  private applyAllParksState(state: AllParksDashboardState): void {
-    this.loading = state.loading && this.allAttractions.length === 0;
-    this.error = state.error;
-    this.lastRefreshed = state.lastRefreshed;
-    this.schedule = [];
+  private applyAllParksState(
+    previous: ParkFeedState,
+    state: AllParksDashboardState,
+    resort: ResortId
+  ): ParkFeedState {
+    const next: ParkFeedState = {
+      ...previous,
+      loading: state.loading && previous.attractions.length === 0,
+      error: state.error,
+      lastRefreshed: state.lastRefreshed,
+      schedule: [],
+    };
 
-    if (!state.loading && !state.error) {
-      this.parkTimezone =
-        state.parks[0]?.timezone ??
-        RESORT_WEATHER_LOCATIONS[this.selectedResort].timezone;
-      this.parkLightningLanePricing = Object.fromEntries(
+    if (state.loading || state.error) {
+      return next;
+    }
+
+    return {
+      ...next,
+      timezone: state.parks[0]?.timezone ?? RESORT_WEATHER_LOCATIONS[resort].timezone,
+      pricing: Object.fromEntries(
         state.parks.map((park) => [
           park.parkId,
           mergeParkLightningLanePricingWithSeenToday(
@@ -404,20 +475,17 @@ export class DashboardComponent implements OnInit {
             park.schedule
           ),
         ])
-      );
-      this.parkLightningLanePricing$.next(this.parkLightningLanePricing);
-      this.sparklineParkIds$.next(state.parks.map((park) => park.parkId));
-      this.allAttractions = state.parks.flatMap((park) =>
-        this.buildAttractionsFromPark(park, true)
-      );
-    }
+      ),
+      sparklineParkIds: state.parks.map((park) => park.parkId),
+      attractions: state.parks.flatMap((park) => this.buildAttractionsFromPark(park, true)),
+    };
   }
 
   private buildAttractionsFromPark(
     park: ParkLiveBundle,
     favoritesOnly: boolean
   ): AttractionViewModel[] {
-    const favoriteIds = this.favoritesService.getSnapshot();
+    const favoriteIds = this.favoritesService.favorites();
     const resort = park.resort as ResortId;
     const lightningLanePurchases =
       resort === 'wdw'
@@ -446,37 +514,6 @@ export class DashboardComponent implements OnInit {
       );
   }
 
-  private rebuildViewModels(): void {
-    const favoriteIds = this.favoritesService.getSnapshot();
-
-    if (this.favoritesMode) {
-      this.allAttractions = this.allAttractions
-        .map((item) => ({
-          ...item,
-          isFavorite: favoriteIds.has(item.id),
-        }))
-        .filter((item) => favoriteIds.has(item.id));
-      return;
-    }
-
-    this.allAttractions = this.allAttractions.map((item) => ({
-      ...item,
-      isFavorite: favoriteIds.has(item.id),
-    }));
-  }
-
-  private applyResortTheme(): void {
-    const park = getParkById(this.selectedParkId);
-    const resort = park?.resort ?? this.selectedResort;
-    const theme = RESORT_THEMES[resort];
-    const root = this.host.nativeElement;
-    root.style.setProperty('--accent-primary', theme.accent);
-    root.style.setProperty('--accent-gold', theme.accentMuted);
-    root.style.setProperty('--accent-glow', theme.accentGlow);
-    root.style.setProperty('--resort-gradient', theme.gradient);
-    root.style.setProperty('--resort-mesh', theme.mesh);
-  }
-
   private loadResort(): ResortId {
     const stored = localStorage.getItem(PREF_KEYS.resort);
     return stored === 'universal' ? 'universal' : 'wdw';
@@ -500,37 +537,6 @@ export class DashboardComponent implements OnInit {
   }
 
   private isListed(item: AttractionViewModel): boolean {
-    return this.showHidden || !this.hiddenIds.has(item.id);
-  }
-
-  private get concealedListCount(): number {
-    if (this.showHidden) {
-      return 0;
-    }
-
-    const openConcealed = this.filteredAttractions.filter(
-      (item) => isMainListAttraction(item) && this.hiddenIds.has(item.id)
-    ).length;
-    const closedConcealed = this.allAttractions.filter(
-      (item) => isClosedSectionAttraction(item) && this.hiddenIds.has(item.id)
-    ).length;
-    return openConcealed + closedConcealed;
-  }
-
-  private clearResortCapacityState(): void {
-    this.parkOpenByPark = {};
-    this.parkCapacityScores = {};
-  }
-
-  private resetForNewDataSource(): void {
-    this.allAttractions = [];
-    this.loading = true;
-    this.error = null;
-    this.lastRefreshed = null;
-    this.parkTimezone = RESORT_WEATHER_LOCATIONS[this.selectedResort].timezone;
-    this.schedule = [];
-    this.sparklineTrends = {};
-    this.sparklineLastWaits = {};
-    this.sparklineParkIds$.next([]);
+    return this.showHidden() || !this.hiddenIds().has(item.id);
   }
 }

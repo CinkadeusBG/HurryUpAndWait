@@ -9,7 +9,7 @@ import {
   ChangeDetectionStrategy,
   viewChild
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import {
@@ -130,6 +130,7 @@ export class InfoChannelComponent implements OnInit {
   private readonly historicalData = inject(HistoricalDataService);
   private readonly clock = inject(ClockService);
   private readonly settings = inject(BoardSettingsService);
+  private readonly rotationMs$ = toObservable(this.settings.rotationMs);
   private readonly destroyRef = inject(DestroyRef);
   private readonly host = inject(ElementRef<HTMLElement>);
 
@@ -202,8 +203,8 @@ export class InfoChannelComponent implements OnInit {
   private transitionTimer: ReturnType<typeof setTimeout> | null = null;
 
   ngOnInit(): void {
-    this.draftRotationSec = this.settings.rotationMs / 1000;
-    this.rotationMs = this.settings.rotationMs;
+    this.draftRotationSec = this.settings.rotationMs() / 1000;
+    this.rotationMs = this.settings.rotationMs();
     this.applyTheme();
     this.rebuildDerived();
 
@@ -311,7 +312,7 @@ export class InfoChannelComponent implements OnInit {
       this.rebuildShows();
     });
 
-    this.settings.rotationMs$
+    this.rotationMs$
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((ms) => {
         this.rotationMs = ms;
@@ -319,7 +320,7 @@ export class InfoChannelComponent implements OnInit {
         this.rotationReset$.next(this.rotationReset$.value + 1);
       });
 
-    combineLatest([this.settings.rotationMs$, this.rotationReset$])
+    combineLatest([this.rotationMs$, this.rotationReset$])
       .pipe(
         switchMap(([ms]) => {
           const stepMs = 50;

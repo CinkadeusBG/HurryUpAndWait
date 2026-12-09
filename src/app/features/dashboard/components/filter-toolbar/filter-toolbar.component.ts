@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy, input, output } from '@angular/core';
+import { Component, input, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { SortOption } from '../../../../core/models/theme-parks.models';
 
@@ -6,7 +6,6 @@ import { SortOption } from '../../../../core/models/theme-parks.models';
     selector: 'app-filter-toolbar',
     imports: [FormsModule],
     templateUrl: './filter-toolbar.component.html',
-    changeDetection: ChangeDetectionStrategy.Eager,
     styleUrl: './filter-toolbar.component.scss'
 })
 export class FilterToolbarComponent {

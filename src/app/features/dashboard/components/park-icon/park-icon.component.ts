@@ -1,9 +1,8 @@
-import { Component, ChangeDetectionStrategy, input } from '@angular/core';
+import { Component, input } from '@angular/core';
 
 @Component({
   selector: 'app-park-icon',
   template: `<span class="park-emoji" aria-hidden="true">{{ emoji() }}</span>`,
-  changeDetection: ChangeDetectionStrategy.Eager,
   styles: `
     :host {
       display: inline-flex;

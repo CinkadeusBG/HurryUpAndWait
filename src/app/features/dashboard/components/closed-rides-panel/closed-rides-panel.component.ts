@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy, input, output } from '@angular/core';
+import { Component, input, output } from '@angular/core';
 import { WaitTimeSnapshot } from '../../../../core/models/historical.models';
 import { AttractionViewModel } from '../../../../core/models/theme-parks.models';
 import { AttractionCardComponent } from '../attraction-card/attraction-card.component';
@@ -8,7 +8,6 @@ import { AttractionCardComponent } from '../attraction-card/attraction-card.comp
     imports: [AttractionCardComponent],
     templateUrl: './closed-rides-panel.component.html',
     styleUrl: './closed-rides-panel.component.scss',
-    changeDetection: ChangeDetectionStrategy.Eager,
     host: {
         style: 'display: block; min-width: 0',
     }

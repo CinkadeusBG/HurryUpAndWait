@@ -1,23 +1,23 @@
 <div
   class="swipe-shell"
-  [class.is-dragging]="swipeDragging"
-  [class.is-favorited-flash]="swipeNote === 'Favorited'"
-  [class.is-unfavorited-flash]="swipeNote === 'Unfavorited'"
+  [class.is-dragging]="swipeDragging()"
+  [class.is-favorited-flash]="swipeNote() === 'Favorited'"
+  [class.is-unfavorited-flash]="swipeNote() === 'Unfavorited'"
   (pointerdown)="onSwipePointerDown($event)"
   (pointermove)="onSwipePointerMove($event)"
   (pointerup)="onSwipePointerEnd($event)"
   (pointercancel)="onSwipePointerEnd($event)"
 >
-  <div class="swipe-reveal swipe-reveal-favorite" [class.is-visible]="swipeX > 8" aria-hidden="true">
+  <div class="swipe-reveal swipe-reveal-favorite" [class.is-visible]="swipeX() > 8" aria-hidden="true">
     <i class="pi pi-star-fill"></i>
     <span>{{ attraction().isFavorite ? 'Unfavorite' : 'Favorite' }}</span>
   </div>
-  <div class="swipe-reveal swipe-reveal-hide" [class.is-visible]="swipeX < -8" aria-hidden="true">
+  <div class="swipe-reveal swipe-reveal-hide" [class.is-visible]="swipeX() < -8" aria-hidden="true">
     <span>{{ hidden() ? 'Unhide' : 'Hide' }}</span>
     <i class="pi pi-ban"></i>
   </div>
   <div class="swipe-face" [style.transform]="swipeTransform">
-    <span class="swipe-note" aria-live="polite">{{ swipeNote }}</span>
+    <span class="swipe-note" aria-live="polite">{{ swipeNote() }}</span>
 <div class="card attraction-card glass-card">
   <div class="card-body">
     <div class="card-content">
@@ -111,7 +111,7 @@
             @if (isOpen && attraction().waitTime !== null) {
               <div class="wait-block" [class]="waitClass">
                 <span class="wait-unit">min</span>
-                <span class="wait-value" [class.is-fading]="waitValueFading">{{ displayedWaitValue }}</span>
+                <span class="wait-value" [class.is-fading]="waitValueFading()">{{ displayedWaitValue() }}</span>
               </div>
             }
             <span class="hours-label">{{ isDown ? 'Status' : 'Hours' }}</span>
@@ -138,14 +138,14 @@
                   #showTimesTrigger="cdkOverlayOrigin"
                   (click)="toggleShowTimes()"
                   aria-haspopup="dialog"
-                  [attr.aria-expanded]="showTimesOpen"
+                  [attr.aria-expanded]="showTimesOpen()"
                 >
                   +{{ hiddenShowTimeCount }} more
                 </button>
                 <ng-template
                   cdkConnectedOverlay
                   [cdkConnectedOverlayOrigin]="showTimesTrigger"
-                  [cdkConnectedOverlayOpen]="showTimesOpen"
+                  [cdkConnectedOverlayOpen]="showTimesOpen()"
                   [cdkConnectedOverlayPositions]="showTimesPositions"
                   (overlayOutsideClick)="onShowTimesOutsideClick($event, showTimesTrigger.elementRef.nativeElement)"
                   (overlayKeydown)="onShowTimesKeydown($event)"
@@ -192,7 +192,7 @@
               @if (isOpen && attraction().waitTime !== null) {
                 <span class="wait-unit">min</span>
               }
-              <span class="wait-value" [class.is-fading]="waitValueFading">{{ displayedWaitValue }}</span>
+              <span class="wait-value" [class.is-fading]="waitValueFading()">{{ displayedWaitValue() }}</span>
             }
           </div>
         }

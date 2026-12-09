@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy, input } from '@angular/core';
+import { Component, input } from '@angular/core';
 import { AttractionViewModel } from '../../../../core/models/theme-parks.models';
 import {
   ParkCapacityScore,
@@ -16,7 +16,6 @@ interface QuickStat {
 @Component({
   selector: 'app-quick-stats-panel',
   templateUrl: './quick-stats-panel.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './quick-stats-panel.component.scss',
 })
 export class QuickStatsPanelComponent {

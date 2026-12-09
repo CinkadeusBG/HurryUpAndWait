@@ -1,5 +1,4 @@
-import { Service } from '@angular/core';
-import { BehaviorSubject, Observable } from 'rxjs';
+import { Service, Signal, signal } from '@angular/core';
 import {
   BOARD_DEFAULT_ROTATION_MS,
   BOARD_MAX_ROTATION_MS,
@@ -13,20 +12,14 @@ import {
  */
 @Service()
 export class BoardSettingsService {
-  private readonly rotationMsSubject = new BehaviorSubject<number>(
-    this.loadRotationMs()
-  );
+  private readonly rotationMsState = signal(this.loadRotationMs());
 
-  readonly rotationMs$: Observable<number> = this.rotationMsSubject.asObservable();
-
-  get rotationMs(): number {
-    return this.rotationMsSubject.value;
-  }
+  readonly rotationMs: Signal<number> = this.rotationMsState.asReadonly();
 
   setRotationMs(valueMs: number): void {
     const clamped = clampRotationMs(valueMs);
     localStorage.setItem(BOARD_SETTINGS_STORAGE_KEY, String(clamped));
-    this.rotationMsSubject.next(clamped);
+    this.rotationMsState.set(clamped);
   }
 
   private loadRotationMs(): number {

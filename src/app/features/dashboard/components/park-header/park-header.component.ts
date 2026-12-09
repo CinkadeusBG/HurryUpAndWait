@@ -1,19 +1,17 @@
 import {
   Component,
   DestroyRef,
-  NgZone,
-  OnChanges,
   OnInit,
-  SimpleChanges,
+  computed,
   inject,
-  ChangeDetectionStrategy,
   input,
-  output
+  output,
+  signal,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { ParkIconComponent } from '../park-icon/park-icon.component';
-import { BehaviorSubject, filter, interval, switchMap } from 'rxjs';
+import { interval, map, switchMap } from 'rxjs';
 import {
   APP_NAME,
   ParkConfig,
@@ -41,32 +39,25 @@ import {
     selector: 'app-park-header',
     imports: [RouterLink, ParkIconComponent],
     templateUrl: './park-header.component.html',
-    changeDetection: ChangeDetectionStrategy.Eager,
     styleUrl: './park-header.component.scss'
 })
-export class ParkHeaderComponent implements OnInit, OnChanges {
+export class ParkHeaderComponent implements OnInit {
   private readonly weatherService = inject(WeatherService);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly ngZone = inject(NgZone);
   private lastScrollY = 0;
   private scrollDelta = 0;
   private scrollLockUntil = 0;
   private compactQuery?: MediaQueryList;
-  private readonly resort$ = new BehaviorSubject<ResortId | null>(null);
   private readonly refreshRingRadius = 9;
-  isPhone =
-    typeof window !== 'undefined' &&
-    window.matchMedia('(max-width: 720px)').matches;
-  trayCollapsed = this.isPhone;
-  parkLocalTime = '';
-  refreshRingOffset = 2 * Math.PI * 9;
-  refreshAriaLabelText = 'Waiting for first data refresh';
+  readonly isPhone = signal(
+    typeof window !== 'undefined' && window.matchMedia('(max-width: 720px)').matches
+  );
+  readonly trayCollapsed = signal(this.isPhone());
 
-  weatherState: ResortWeatherState = {
-    loading: true,
-    error: null,
-    weather: null,
-  };
+  /** Wall-clock time, refreshed every second for the park clock and refresh ring. */
+  private readonly now = toSignal(interval(1000).pipe(map(() => Date.now())), {
+    initialValue: Date.now(),
+  });
 
   readonly selectedResort = input.required<ResortId>();
   readonly selectedParkId = input.required<string>();
@@ -86,6 +77,17 @@ export class ParkHeaderComponent implements OnInit, OnChanges {
   readonly favoritesModeChange = output<boolean>();
   readonly showHiddenChange = output<boolean>();
 
+  readonly parkLocalTime = computed(() => formatParkClockTime(this.parkTimezone(), this.now()));
+  readonly refreshRingOffset = computed(() => this.computeRefreshRingOffset(this.now()));
+  readonly refreshAriaLabelText = computed(() => this.buildRefreshAriaLabel(this.now()));
+
+  readonly weatherState = toSignal(
+    toObservable(this.selectedResort).pipe(
+      switchMap((resort) => this.weatherService.watchResortWeather(resort))
+    ),
+    { initialValue: { loading: true, error: null, weather: null } as ResortWeatherState }
+  );
+
   readonly appName = APP_NAME;
   readonly refreshRingCircumference = 2 * Math.PI * this.refreshRingRadius;
 
@@ -94,29 +96,9 @@ export class ParkHeaderComponent implements OnInit, OnChanges {
     { label: 'Universal Orlando', shortLabel: 'Universal', value: 'universal' as ResortId },
   ];
 
-  constructor() {
-    interval(1000)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(() => {
-        this.syncTimeBoundValues();
-      });
-
-    this.resort$
-      .pipe(
-        filter((resort): resort is ResortId => resort !== null),
-        switchMap((resort) => this.weatherService.watchResortWeather(resort)),
-        takeUntilDestroyed(this.destroyRef)
-      )
-      .subscribe((state) => {
-        this.weatherState = state;
-      });
-  }
-
   ngOnInit(): void {
-    this.resort$.next(this.selectedResort());
-    this.syncTimeBoundValues();
     this.compactQuery = window.matchMedia('(max-width: 720px)');
-    this.isPhone = this.compactQuery.matches;
+    this.isPhone.set(this.compactQuery.matches);
     this.compactQuery.addEventListener('change', this.onCompactChange);
     this.lastScrollY = window.scrollY;
     window.addEventListener('scroll', this.onWindowScroll, { passive: true });
@@ -138,32 +120,30 @@ export class ParkHeaderComponent implements OnInit, OnChanges {
   }
 
   get compactTitleLabel(): string | null {
-    if (!this.isPhone) {
+    if (!this.isPhone()) {
       return null;
     }
 
-    return this.trayCollapsed
+    return this.trayCollapsed()
       ? `${this.compactTitle}. Show park controls`
       : `${this.compactTitle}. Hide park controls`;
   }
 
   onCompactTitleClick(): void {
-    if (!this.isPhone) {
+    if (!this.isPhone()) {
       return;
     }
 
-    this.setTrayCollapsed(!this.trayCollapsed);
+    this.setTrayCollapsed(!this.trayCollapsed());
   }
 
   private readonly onCompactChange = (event: MediaQueryListEvent): void => {
-    this.ngZone.run(() => {
-      this.isPhone = event.matches;
-      this.trayCollapsed = this.isPhone;
-    });
+    this.isPhone.set(event.matches);
+    this.trayCollapsed.set(event.matches);
   };
 
   private readonly onWindowScroll = (): void => {
-    if (!this.isPhone) {
+    if (!this.isPhone()) {
       return;
     }
 
@@ -195,25 +175,12 @@ export class ParkHeaderComponent implements OnInit, OnChanges {
   };
 
   private setTrayCollapsed(collapsed: boolean): void {
-    if (collapsed === this.trayCollapsed) {
+    if (collapsed === this.trayCollapsed()) {
       return;
     }
 
     this.scrollLockUntil = performance.now() + 360;
-    this.ngZone.run(() => {
-      this.trayCollapsed = collapsed;
-    });
-  }
-
-  ngOnChanges(changes: SimpleChanges): void {
-    if (changes['selectedResort']) {
-      this.resort$.next(this.selectedResort());
-    }
-
-    if (changes['lastRefreshed'] || changes['parkTimezone']) {
-      // Defer so parent async updates don't trip dev-mode change detection.
-      setTimeout(() => this.syncTimeBoundValues());
-    }
+    this.trayCollapsed.set(collapsed);
   }
 
   get theme() {
@@ -269,11 +236,11 @@ export class ParkHeaderComponent implements OnInit, OnChanges {
   }
 
   parkTimeAriaLabel(): string {
-    return `Local park time ${this.parkLocalTime} ${formatParkTimezoneAbbr(this.parkTimezone())}`;
+    return `Local park time ${this.parkLocalTime()} ${formatParkTimezoneAbbr(this.parkTimezone())}`;
   }
 
   weatherAriaLabel(): string {
-    const weather = this.weatherState.weather;
+    const weather = this.weatherState().weather;
     if (!weather) {
       return 'Weather unavailable';
     }
@@ -281,33 +248,27 @@ export class ParkHeaderComponent implements OnInit, OnChanges {
     return `${weather.temperatureF} degrees Fahrenheit, ${weather.label} at ${RESORT_THEMES[weather.resort].label}`;
   }
 
-  private syncTimeBoundValues(): void {
-    this.parkLocalTime = formatParkClockTime(this.parkTimezone());
-    this.refreshRingOffset = this.computeRefreshRingOffset();
-    this.refreshAriaLabelText = this.buildRefreshAriaLabel();
-  }
-
-  private computeRefreshRingOffset(): number {
+  private computeRefreshRingOffset(now: number): number {
     const lastRefreshed = this.lastRefreshed();
     if (!lastRefreshed) {
       return this.refreshRingCircumference;
     }
 
-    const elapsed = Date.now() - lastRefreshed.getTime();
+    const elapsed = now - lastRefreshed.getTime();
     const progress = Math.min(1, Math.max(0, elapsed / REFRESH_INTERVAL_MS));
     return this.refreshRingCircumference * (1 - progress);
   }
 
-  private buildRefreshAriaLabel(): string {
+  private buildRefreshAriaLabel(now: number): string {
     const lastRefreshed = this.lastRefreshed();
     if (!lastRefreshed) {
       return 'Waiting for first data refresh';
     }
 
-    const elapsed = Date.now() - lastRefreshed.getTime();
+    const elapsed = now - lastRefreshed.getTime();
     const remainingMs = Math.max(0, REFRESH_INTERVAL_MS - elapsed);
     const remainingMin = Math.ceil(remainingMs / 60000);
-    const updated = formatRelativeUpdated(lastRefreshed.toISOString());
+    const updated = formatRelativeUpdated(lastRefreshed.toISOString(), now);
 
     if (remainingMs <= 0) {
       return `Updated ${updated}. Refreshing soon`;

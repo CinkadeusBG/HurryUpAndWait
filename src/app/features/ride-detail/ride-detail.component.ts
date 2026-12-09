@@ -11,7 +11,7 @@ import {
   ChangeDetectionStrategy,
   viewChild
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Chart } from 'chart.js/auto';
 import { getParkById, RESORT_THEMES } from '../../core/constants/park.constants';
@@ -62,6 +62,7 @@ export class RideDetailComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly router = inject(Router);
   private readonly historicalData = inject(HistoricalDataService);
   private readonly hiddenAttractions = inject(HiddenAttractionsService);
+  private readonly hidden$ = toObservable(this.hiddenAttractions.hidden);
   private readonly themeParksService = inject(ThemeParksService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
@@ -100,7 +101,7 @@ export class RideDetailComponent implements OnInit, AfterViewInit, OnDestroy {
   private illChart: Chart<'bar'> | null = null;
 
   ngOnInit(): void {
-    this.hiddenAttractions.hidden$
+    this.hidden$
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => {
         this.attractionHidden = this.hiddenAttractions.isHidden(this.attractionId);

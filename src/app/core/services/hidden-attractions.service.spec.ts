@@ -20,6 +20,17 @@ describe('HiddenAttractionsService storage', () => {
     expect(JSON.parse(localStorage.getItem(KEY)!)).toEqual(['b', 'c']);
   });
 
+  it('exposes the current hidden set as a signal that follows toggles', () => {
+    localStorage.setItem(KEY, JSON.stringify(['a']));
+    const service = TestBed.inject(HiddenAttractionsService);
+
+    expect([...service.hidden()]).toEqual(['a']);
+    service.toggleHidden('x');
+    expect(service.hidden().has('x')).toBe(true);
+    service.toggleHidden('a');
+    expect(service.hidden().has('a')).toBe(false);
+  });
+
   it('starts empty when nothing is saved', () => {
     expect(TestBed.inject(HiddenAttractionsService).isHidden('a')).toBe(false);
   });

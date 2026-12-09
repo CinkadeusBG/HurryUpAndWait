@@ -20,6 +20,17 @@ describe('FavoritesService storage', () => {
     expect(JSON.parse(localStorage.getItem(KEY)!)).toEqual(['b', 'c']);
   });
 
+  it('exposes the current favorites as a signal that follows toggles', () => {
+    localStorage.setItem(KEY, JSON.stringify(['a']));
+    const service = TestBed.inject(FavoritesService);
+
+    expect([...service.favorites()]).toEqual(['a']);
+    service.toggleFavorite('x');
+    expect(service.favorites().has('x')).toBe(true);
+    service.toggleFavorite('a');
+    expect(service.favorites().has('a')).toBe(false);
+  });
+
   it('starts empty when nothing is saved', () => {
     expect(TestBed.inject(FavoritesService).isFavorite('a')).toBe(false);
   });

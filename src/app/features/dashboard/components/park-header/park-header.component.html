@@ -1,6 +1,6 @@
 <header
   class="park-header glass-panel"
-  [class.is-collapsed]="trayCollapsed"
+  [class.is-collapsed]="trayCollapsed()"
   [style.--resort-accent]="theme.accent"
 >
   <div class="brand-row">
@@ -42,7 +42,7 @@
           type="button"
           class="compact-chevron-btn"
           (click)="$event.stopPropagation(); onCompactTitleClick()"
-          [attr.aria-expanded]="isPhone ? !trayCollapsed : null"
+          [attr.aria-expanded]="isPhone() ? !trayCollapsed() : null"
           [attr.aria-label]="compactTitleLabel"
         >
           <i class="compact-chevron pi pi-chevron-down" aria-hidden="true"></i>
@@ -64,11 +64,11 @@
         title="Local park time"
       >
         <i class="pi pi-clock" aria-hidden="true"></i>
-        <span class="park-time-value">{{ parkLocalTime }}</span>
+        <span class="park-time-value">{{ parkLocalTime() }}</span>
         <span class="park-time-label">Park time</span>
       </div>
 
-      @if (weatherState.weather; as weather) {
+      @if (weatherState().weather; as weather) {
         <div class="weather-badge" [attr.aria-label]="weatherAriaLabel()" [title]="weather.label">
           <span class="weather-icon" [class]="'weather-' + weather.iconVariant" aria-hidden="true">
             @switch (weather.iconVariant) {
@@ -107,7 +107,7 @@
           </span>
           <span class="weather-temp">{{ weather.temperatureF }}°</span>
         </div>
-      } @else if (weatherState.loading) {
+      } @else if (weatherState().loading) {
         <div class="weather-badge weather-badge-loading" aria-label="Loading weather">
           <i class="pi pi-spin pi-spinner" aria-hidden="true"></i>
         </div>
@@ -221,8 +221,8 @@
 
     <div
       class="refresh-indicator"
-      [attr.aria-label]="refreshAriaLabelText"
-      [title]="refreshAriaLabelText"
+      [attr.aria-label]="refreshAriaLabelText()"
+      [title]="refreshAriaLabelText()"
     >
       <svg class="refresh-ring" viewBox="0 0 24 24" aria-hidden="true">
         <circle
@@ -239,7 +239,7 @@
           [attr.r]="9"
           fill="none"
           [attr.stroke-dasharray]="refreshRingCircumference"
-          [attr.stroke-dashoffset]="refreshRingOffset"
+          [attr.stroke-dashoffset]="refreshRingOffset()"
         ></circle>
       </svg>
     </div>

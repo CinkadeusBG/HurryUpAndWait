@@ -2,16 +2,14 @@ import {
   Component,
   DestroyRef,
   ElementRef,
-  NgZone,
   OnChanges,
   OnInit,
   SimpleChanges,
   inject,
-  ChangeDetectionStrategy,
   input,
-  output
+  output,
+  signal,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { ConnectedPosition, OverlayModule } from '@angular/cdk/overlay';
 import { AttractionViewModel } from '../../../../core/models/theme-parks.models';
@@ -45,7 +43,6 @@ import {
     imports: [OverlayModule, RouterLink, WaitTrendChartComponent],
     templateUrl: './attraction-card.component.html',
     styleUrl: './attraction-card.component.scss',
-    changeDetection: ChangeDetectionStrategy.Eager,
     host: {
         '[class.status-down]': 'attraction().displayStatus === "Down"',
         '[class.status-closed]': 'attraction().displayStatus === "Closed"',
@@ -56,7 +53,6 @@ import {
 export class AttractionCardComponent implements OnInit, OnChanges {
   private readonly clock = inject(ClockService);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly ngZone = inject(NgZone);
   private readonly host = inject(ElementRef<HTMLElement>);
   private phoneQuery?: MediaQueryList;
   private swipePointerId: number | null = null;
@@ -80,26 +76,22 @@ export class AttractionCardComponent implements OnInit, OnChanges {
   readonly hideToggle = output<string>();
 
   readonly showTimePreviewLimit = SHOW_TIME_PREVIEW_LIMIT;
-  displayedWaitValue = '';
-  waitValueFading = false;
-  phoneLayout = false;
-  swipeX = 0;
-  swipeDragging = false;
-  swipeNote = '';
-  private uiTick = 0;
+  readonly displayedWaitValue = signal('');
+  readonly waitValueFading = signal(false);
+  readonly phoneLayout = signal(false);
+  readonly swipeX = signal(0);
+  readonly swipeDragging = signal(false);
+  readonly swipeNote = signal('');
+  readonly showTimesOpen = signal(false);
+
   private waitValueKey = '';
   private waitFadeTimer: ReturnType<typeof setTimeout> | null = null;
   private static readonly WAIT_FADE_MS = 160;
 
   ngOnInit(): void {
     this.syncDisplayedWait(false);
-    this.clock.tick$
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((tick) => {
-        this.uiTick = tick;
-      });
     this.phoneQuery = window.matchMedia('(max-width: 720px)');
-    this.phoneLayout = this.phoneQuery.matches;
+    this.phoneLayout.set(this.phoneQuery.matches);
     this.phoneQuery.addEventListener('change', this.onPhoneChange);
     this.host.nativeElement.addEventListener('click', this.onHostClick, true);
     this.destroyRef.onDestroy(() => {
@@ -115,20 +107,18 @@ export class AttractionCardComponent implements OnInit, OnChanges {
   }
 
   get swipeTransform(): string | null {
-    return this.phoneLayout ? `translateX(${this.swipeX}px)` : null;
+    return this.phoneLayout() ? `translateX(${this.swipeX()}px)` : null;
   }
 
   private readonly onPhoneChange = (event: MediaQueryListEvent): void => {
-    this.ngZone.run(() => {
-      this.phoneLayout = event.matches;
-      if (!this.phoneLayout) {
-        this.resetSwipe();
-      }
-    });
+    this.phoneLayout.set(event.matches);
+    if (!event.matches) {
+      this.resetSwipe();
+    }
   };
 
   onSwipePointerDown(event: PointerEvent): void {
-    if (!this.phoneLayout || event.button !== 0) {
+    if (!this.phoneLayout() || event.button !== 0) {
       return;
     }
 
@@ -141,7 +131,7 @@ export class AttractionCardComponent implements OnInit, OnChanges {
     this.swipeStartY = event.clientY;
     this.swipeTracking = true;
     this.swipeAxis = null;
-    this.swipeDragging = false;
+    this.swipeDragging.set(false);
   }
 
   onSwipePointerMove(event: PointerEvent): void {
@@ -165,7 +155,7 @@ export class AttractionCardComponent implements OnInit, OnChanges {
         return;
       }
 
-      this.swipeDragging = true;
+      this.swipeDragging.set(true);
       (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
     }
 
@@ -174,7 +164,7 @@ export class AttractionCardComponent implements OnInit, OnChanges {
     }
 
     const max = AttractionCardComponent.SWIPE_MAX_PX;
-    this.swipeX = Math.max(-max, Math.min(max, dx));
+    this.swipeX.set(Math.max(-max, Math.min(max, dx)));
   }
 
   onSwipePointerEnd(event: PointerEvent): void {
@@ -182,8 +172,8 @@ export class AttractionCardComponent implements OnInit, OnChanges {
       return;
     }
 
-    const dx = this.swipeX;
-    const moved = this.swipeDragging;
+    const dx = this.swipeX();
+    const moved = this.swipeDragging();
     this.resetSwipe();
     if (!moved) {
       return;
@@ -214,10 +204,10 @@ export class AttractionCardComponent implements OnInit, OnChanges {
 
   private resetSwipe(): void {
     this.swipeTracking = false;
-    this.swipeDragging = false;
+    this.swipeDragging.set(false);
     this.swipeAxis = null;
     this.swipePointerId = null;
-    this.swipeX = 0;
+    this.swipeX.set(0);
   }
 
   private showSwipeNote(note: string): void {
@@ -225,10 +215,10 @@ export class AttractionCardComponent implements OnInit, OnChanges {
       clearTimeout(this.noteTimer);
     }
 
-    this.swipeNote = note;
+    this.swipeNote.set(note);
     this.noteTimer = setTimeout(() => {
       this.noteTimer = null;
-      this.swipeNote = '';
+      this.swipeNote.set('');
     }, 900);
   }
 
@@ -311,7 +301,6 @@ export class AttractionCardComponent implements OnInit, OnChanges {
   }
 
   get downSinceLabel(): string {
-    void this.uiTick;
     const lastKnownWait = this.lastKnownWait();
     if (!lastKnownWait) {
       return '';
@@ -320,12 +309,11 @@ export class AttractionCardComponent implements OnInit, OnChanges {
   }
 
   get downDurationLabel(): string {
-    void this.uiTick;
     const lastKnownWait = this.lastKnownWait();
     if (!lastKnownWait) {
       return '';
     }
-    return formatDownDuration(lastKnownWait.timestamp);
+    return formatDownDuration(lastKnownWait.timestamp, this.clock.now());
   }
 
   get isContinuousExperience(): boolean {
@@ -402,29 +390,27 @@ export class AttractionCardComponent implements OnInit, OnChanges {
     const nextText = this.getWaitValueText();
 
     if (!animate || nextKey === this.waitValueKey) {
-      this.waitValueFading = false;
-      this.displayedWaitValue = nextText;
+      this.waitValueFading.set(false);
+      this.displayedWaitValue.set(nextText);
       this.waitValueKey = nextKey;
       return;
     }
 
-    this.waitValueFading = true;
+    this.waitValueFading.set(true);
     this.waitFadeTimer = setTimeout(() => {
       this.waitFadeTimer = null;
-      this.displayedWaitValue = nextText;
+      this.displayedWaitValue.set(nextText);
       this.waitValueKey = nextKey;
-      this.waitValueFading = false;
+      this.waitValueFading.set(false);
     }, AttractionCardComponent.WAIT_FADE_MS);
   }
 
   get operatingHoursLabel(): string | null {
-    void this.uiTick;
-    return getRelevantOperatingHoursLabel(this.attraction());
+    return getRelevantOperatingHoursLabel(this.attraction(), this.clock.now());
   }
 
   get relevantShowTimes(): string[] {
-    void this.uiTick;
-    return getRelevantShowTimes(this.attraction().showtimes);
+    return getRelevantShowTimes(this.attraction().showtimes, this.clock.now());
   }
 
   get previewShowTimes(): string[] {
@@ -439,8 +425,6 @@ export class AttractionCardComponent implements OnInit, OnChanges {
     return this.hiddenShowTimeCount > 0;
   }
 
-  showTimesOpen = false;
-
   /** End-aligned fallbacks keep the list on screen for cards in the rightmost column. */
   readonly showTimesPositions: ConnectedPosition[] = [
     { originX: 'start', originY: 'bottom', overlayX: 'start', overlayY: 'top', offsetY: 6 },
@@ -450,11 +434,11 @@ export class AttractionCardComponent implements OnInit, OnChanges {
   ];
 
   toggleShowTimes(): void {
-    this.showTimesOpen = !this.showTimesOpen;
+    this.showTimesOpen.update((open) => !open);
   }
 
   closeShowTimes(): void {
-    this.showTimesOpen = false;
+    this.showTimesOpen.set(false);
   }
 
   /** A click on the trigger also lands outside the overlay; let the trigger's own toggle handle it. */

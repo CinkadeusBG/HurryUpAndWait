@@ -20,19 +20,19 @@ describe('BoardSettingsService storage', () => {
 
   it('loads a saved rotation in milliseconds', () => {
     localStorage.setItem(KEY, '60000');
-    expect(TestBed.inject(BoardSettingsService).rotationMs).toBe(60_000);
+    expect(TestBed.inject(BoardSettingsService).rotationMs()).toBe(60_000);
   });
 
   it('uses 40 s when nothing or garbage is saved, and clamps an out-of-range value', () => {
-    expect(TestBed.inject(BoardSettingsService).rotationMs).toBe(40_000);
+    expect(TestBed.inject(BoardSettingsService).rotationMs()).toBe(40_000);
 
     TestBed.resetTestingModule();
     localStorage.setItem(KEY, 'fast');
-    expect(TestBed.inject(BoardSettingsService).rotationMs).toBe(40_000);
+    expect(TestBed.inject(BoardSettingsService).rotationMs()).toBe(40_000);
 
     TestBed.resetTestingModule();
     localStorage.setItem(KEY, '500000');
-    expect(TestBed.inject(BoardSettingsService).rotationMs).toBe(120_000);
+    expect(TestBed.inject(BoardSettingsService).rotationMs()).toBe(120_000);
   });
 
   it('saves the clamped value as a plain number string', () => {
@@ -40,6 +40,6 @@ describe('BoardSettingsService storage', () => {
     service.setRotationMs(5_000);
 
     expect(localStorage.getItem(KEY)).toBe('15000');
-    expect(service.rotationMs).toBe(15_000);
+    expect(service.rotationMs()).toBe(15_000);
   });
 });

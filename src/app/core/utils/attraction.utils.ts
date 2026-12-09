@@ -165,7 +165,7 @@ export interface AttractionViewContext {
 export function toAttractionViewModel(
   item: LiveDataItem,
   areaMap: Record<string, string>,
-  favoriteIds: Set<string>,
+  favoriteIds: ReadonlySet<string>,
   metadataMap: Record<string, EntityMetadata> = {},
   context: AttractionViewContext = {},
   lightningLanePurchases: Map<string, SchedulePurchase> = new Map()
