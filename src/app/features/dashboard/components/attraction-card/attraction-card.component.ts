@@ -10,6 +10,7 @@ import {
   Output,
   SimpleChanges,
   inject,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
@@ -45,6 +46,7 @@ import {
     imports: [OverlayModule, RouterLink, WaitTrendChartComponent],
     templateUrl: './attraction-card.component.html',
     styleUrl: './attraction-card.component.scss',
+    changeDetection: ChangeDetectionStrategy.Eager,
     host: {
         '[class.status-down]': 'attraction.displayStatus === "Down"',
         '[class.status-closed]': 'attraction.displayStatus === "Closed"',

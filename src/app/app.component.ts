@@ -1,10 +1,11 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 
 @Component({
     selector: 'app-root',
     imports: [RouterOutlet],
     template: '<router-outlet></router-outlet>',
+    changeDetection: ChangeDetectionStrategy.Eager,
     styles: [':host { display: block; min-height: 100vh; }']
 })
 export class AppComponent {}

@@ -7,6 +7,7 @@ import {
   OnInit,
   ViewChild,
   inject,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -120,6 +121,7 @@ import {
         BoardWeatherChartComponent,
     ],
     templateUrl: './info-channel.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     styleUrl: './info-channel.component.scss'
 })
 export class InfoChannelComponent implements OnInit {

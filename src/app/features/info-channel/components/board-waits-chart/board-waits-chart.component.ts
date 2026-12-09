@@ -7,6 +7,7 @@ import {
   OnDestroy,
   SimpleChanges,
   ViewChild,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { Chart, ChartConfiguration } from 'chart.js/auto';
 import { AttractionViewModel } from '../../../../core/models/theme-parks.models';
@@ -27,6 +28,7 @@ import { classifyWaitBand, shortenAttractionName } from '../../utils/board-data.
       }
     </div>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [
     `
       :host {

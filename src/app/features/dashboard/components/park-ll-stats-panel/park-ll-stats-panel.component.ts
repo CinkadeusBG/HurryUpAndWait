@@ -5,6 +5,7 @@ import {
   OnChanges,
   SimpleChanges,
   inject,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ResortId } from '../../../../core/constants/park.constants';
@@ -31,6 +32,7 @@ interface ParkLlHistoryRow {
 @Component({
   selector: 'app-park-ll-stats-panel',
   templateUrl: './park-ll-stats-panel.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './park-ll-stats-panel.component.scss',
 })
 export class ParkLlStatsPanelComponent implements OnChanges {

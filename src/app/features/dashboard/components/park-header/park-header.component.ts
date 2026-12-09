@@ -9,6 +9,7 @@ import {
   Output,
   SimpleChanges,
   inject,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
@@ -41,6 +42,7 @@ import {
     selector: 'app-park-header',
     imports: [RouterLink, ParkIconComponent],
     templateUrl: './park-header.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     styleUrl: './park-header.component.scss'
 })
 export class ParkHeaderComponent implements OnInit, OnChanges {

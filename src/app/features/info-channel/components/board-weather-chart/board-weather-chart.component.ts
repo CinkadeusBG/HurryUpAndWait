@@ -7,6 +7,7 @@ import {
   OnDestroy,
   SimpleChanges,
   ViewChild,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { Chart, ChartConfiguration } from 'chart.js/auto';
 import { WeatherHourlyPoint } from '../../../../core/models/weather.models';
@@ -23,6 +24,7 @@ import { formatShowTime } from '../../../../core/utils/attraction.utils';
       }
     </div>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [
     `
       :host {

@@ -9,6 +9,7 @@ import {
   ViewChild,
   afterNextRender,
   inject,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -53,6 +54,7 @@ import { WaitTrendChartComponent } from '../../shared/components/wait-trend-char
         WaitTrendChartComponent,
     ],
     templateUrl: './ride-detail.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     styleUrl: './ride-detail.component.scss'
 })
 export class RideDetailComponent implements OnInit, AfterViewInit, OnDestroy {

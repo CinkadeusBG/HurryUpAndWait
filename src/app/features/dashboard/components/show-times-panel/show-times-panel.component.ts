@@ -1,5 +1,5 @@
 import { AsyncPipe } from '@angular/common';
-import { Component, EventEmitter, Input, Output, inject } from '@angular/core';
+import { Component, EventEmitter, Input, Output, inject, ChangeDetectionStrategy } from '@angular/core';
 import { AttractionViewModel } from '../../../../core/models/theme-parks.models';
 import { ClockService } from '../../../../core/services/clock.service';
 import {
@@ -11,6 +11,7 @@ import {
     selector: 'app-show-times-panel',
     imports: [AsyncPipe],
     templateUrl: './show-times-panel.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     styleUrl: './show-times-panel.component.scss'
 })
 export class ShowTimesPanelComponent {
