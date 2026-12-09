@@ -15,7 +15,6 @@ import {
   switchMap,
 } from 'rxjs';
 import {
-  DEFAULT_PARK_ID,
   REFRESH_INTERVAL_MS,
   RESORT_THEMES,
   RESORT_WEATHER_LOCATIONS,
@@ -62,17 +61,11 @@ import { ParkHeaderComponent } from './components/park-header/park-header.compon
 import { ParkHoursPanelComponent } from './components/park-hours-panel/park-hours-panel.component';
 import { ParkLlStatsPanelComponent } from './components/park-ll-stats-panel/park-ll-stats-panel.component';
 import { QuickStatsPanelComponent } from './components/quick-stats-panel/quick-stats-panel.component';
+import { loadDashboardPrefs, saveDashboardPref } from './utils/dashboard-prefs.utils';
 import { ShowTimesPanelComponent } from './components/show-times-panel/show-times-panel.component';
 
 type DashboardTab = 'waits' | 'hours' | 'shows' | 'stats';
 type BottomNavTab = DashboardTab;
-
-const PREF_KEYS = {
-  resort: 'orlando-park-pulse-resort',
-  park: 'orlando-park-pulse-park',
-  favoritesMode: 'orlando-park-pulse-favorites-mode',
-  showHidden: 'orlando-park-pulse-show-hidden',
-} as const;
 
 interface FeedSource {
   favoritesMode: boolean;
@@ -133,10 +126,11 @@ export class DashboardComponent {
   private readonly favoritesService = inject(FavoritesService);
   private readonly hiddenAttractions = inject(HiddenAttractionsService);
 
-  readonly selectedResort = signal<ResortId>(this.loadResort());
-  readonly selectedParkId = signal(this.loadParkId());
-  readonly favoritesMode = signal(this.loadFavoritesMode());
-  readonly showHidden = signal(this.loadShowHidden());
+  private readonly savedPrefs = loadDashboardPrefs(localStorage);
+  readonly selectedResort = signal<ResortId>(this.savedPrefs.resort);
+  readonly selectedParkId = signal(this.savedPrefs.parkId);
+  readonly favoritesMode = signal(this.savedPrefs.favoritesMode);
+  readonly showHidden = signal(this.savedPrefs.showHidden);
   readonly activeTab = signal<BottomNavTab>('waits');
   readonly search = signal('');
   readonly sort = signal<SortOption>('shortest-wait');
@@ -329,7 +323,7 @@ export class DashboardComponent {
 
   onResortChange(resort: ResortId): void {
     this.selectedResort.set(resort);
-    localStorage.setItem(PREF_KEYS.resort, resort);
+    saveDashboardPref('resort', resort, localStorage);
 
     const resortParks = getParksForResort(resort);
     if (!resortParks.some((park) => park.id === this.selectedParkId())) {
@@ -339,12 +333,12 @@ export class DashboardComponent {
 
   onParkChange(parkId: string): void {
     this.selectedParkId.set(parkId);
-    localStorage.setItem(PREF_KEYS.park, parkId);
+    saveDashboardPref('parkId', parkId, localStorage);
   }
 
   onFavoritesModeChange(enabled: boolean): void {
     this.favoritesMode.set(enabled);
-    localStorage.setItem(PREF_KEYS.favoritesMode, String(enabled));
+    saveDashboardPref('favoritesMode', enabled, localStorage);
 
     if (enabled) {
       this.activeTab.set('waits');
@@ -361,7 +355,7 @@ export class DashboardComponent {
 
   onShowHiddenChange(enabled: boolean): void {
     this.showHidden.set(enabled);
-    localStorage.setItem(PREF_KEYS.showHidden, String(enabled));
+    saveDashboardPref('showHidden', enabled, localStorage);
   }
 
   isAttractionHidden(id: string): boolean {
@@ -512,28 +506,6 @@ export class DashboardComponent {
           lightningLanePurchases
         )
       );
-  }
-
-  private loadResort(): ResortId {
-    const stored = localStorage.getItem(PREF_KEYS.resort);
-    return stored === 'universal' ? 'universal' : 'wdw';
-  }
-
-  private loadParkId(): string {
-    const stored = localStorage.getItem(PREF_KEYS.park);
-    if (stored && getParkById(stored)) {
-      return stored;
-    }
-    const resort = this.loadResort();
-    return getParksForResort(resort)[0]?.id ?? DEFAULT_PARK_ID;
-  }
-
-  private loadFavoritesMode(): boolean {
-    return localStorage.getItem(PREF_KEYS.favoritesMode) === 'true';
-  }
-
-  private loadShowHidden(): boolean {
-    return localStorage.getItem(PREF_KEYS.showHidden) === 'true';
   }
 
   private isListed(item: AttractionViewModel): boolean {
