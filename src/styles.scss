@@ -1,6 +1,5 @@
-@import 'primeng/resources/themes/lara-dark-blue/theme.css';
-@import 'primeng/resources/primeng.min.css';
 @import 'primeicons/primeicons.css';
+@import '@angular/cdk/overlay-prebuilt.css';
 
 :root {
   --bg-base: #060a14;
@@ -187,10 +186,11 @@ a {
   }
 }
 
-.p-card {
+.card {
   background: var(--surface-card);
   border: 1px solid rgba(255, 255, 255, 0.1);
   color: var(--text-primary);
+  border-radius: 6px;
   box-shadow: var(--shadow-card);
   transition:
     transform 0.22s ease,
@@ -198,78 +198,102 @@ a {
     border-color 0.22s ease;
 }
 
-.p-card .p-card-body,
-.p-card .p-card-content {
+.card-body,
+.card-content {
   padding: 0.9rem 1rem;
 }
 
-.p-inputtext,
-.p-dropdown {
+.card-title {
+  margin: 0 0 0.5rem;
+  font-family: inherit;
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.card-subtitle {
+  margin: 0 0 0.5rem;
+  font-weight: 400;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+input.text-input {
+  appearance: none;
+  font: inherit;
+  padding: 0.75rem;
   background: rgba(255, 255, 255, 0.05);
-  border-color: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.14);
   color: var(--text-primary);
   border-radius: 0.75rem;
+  outline: none;
   transition:
     border-color 0.2s ease,
     box-shadow 0.2s ease;
-}
 
-.p-inputtext:enabled:focus,
-.p-dropdown:not(.p-disabled).p-focus {
-  border-color: color-mix(in srgb, var(--accent-primary) 55%, transparent);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-glow) 35%, transparent);
-}
-
-.p-dropdown-panel {
-  background: #0f1528 !important;
-  border: 1px solid rgba(255, 255, 255, 0.16) !important;
-  box-shadow: 0 16px 44px rgba(0, 0, 0, 0.5) !important;
-  z-index: 1200 !important;
-  border-radius: 0.85rem !important;
-}
-
-.p-dropdown-items-wrapper,
-.p-dropdown-header,
-.p-dropdown-filter-container {
-  background: #0f1528;
-}
-
-.p-dropdown-item {
-  color: var(--text-primary) !important;
-  background: transparent;
-
-  &:not(.p-highlight):not(.p-disabled):hover {
-    background: rgba(255, 255, 255, 0.08) !important;
-    color: var(--text-primary) !important;
+  &:focus {
+    border-color: color-mix(in srgb, var(--accent-primary) 55%, transparent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-glow) 35%, transparent);
   }
 
-  &.p-highlight {
-    background: color-mix(in srgb, var(--accent-primary) 35%, #0f1528) !important;
-    color: var(--text-primary) !important;
+  &::placeholder {
+    color: var(--text-muted);
   }
 }
 
-.p-connected-overlay {
-  z-index: 1200 !important;
+@keyframes skeleton-shimmer {
+  100% {
+    transform: translateX(100%);
+  }
 }
 
-.show-times-overlay.p-overlaypanel {
-  margin-top: 0.35rem;
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  background-color: rgba(255, 255, 255, 0.06);
+  border-radius: 6px;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.04), transparent);
+    animation: skeleton-shimmer 1.2s infinite;
+  }
+}
+
+.banner {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: top;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border: 1px solid;
+  border-radius: 6px;
+
+  &--error {
+    background: rgba(239, 68, 68, 0.2);
+    border-color: #ef4444;
+    color: #fca5a5;
+  }
+
+  &--warn {
+    background: rgba(234, 179, 8, 0.2);
+    border-color: #eab308;
+    color: #fde047;
+  }
+}
+
+.show-times-overlay {
+  padding: 0.65rem 0.75rem;
   border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 0.95rem;
+  color: var(--text-primary);
   background: color-mix(in srgb, #0f1528 94%, #000);
   box-shadow:
     0 16px 36px rgba(0, 0, 0, 0.45),
     0 0 24px color-mix(in srgb, var(--accent-glow) 30%, transparent);
-
-  &::before,
-  &::after {
-    display: none;
-  }
-
-  .p-overlaypanel-content {
-    padding: 0.65rem 0.75rem;
-  }
 
   .show-times-overlay-content {
     min-width: 6.5rem;
@@ -301,20 +325,6 @@ a {
       white-space: nowrap;
     }
   }
-}
-
-.p-accordion .p-accordion-header-link {
-  background: transparent;
-  border: none;
-  color: var(--text-primary);
-  font-family: var(--font-display);
-  font-weight: 700;
-}
-
-.p-accordion .p-accordion-content {
-  background: transparent;
-  border: none;
-  color: var(--text-primary);
 }
 
 @media (prefers-reduced-motion: reduce) {

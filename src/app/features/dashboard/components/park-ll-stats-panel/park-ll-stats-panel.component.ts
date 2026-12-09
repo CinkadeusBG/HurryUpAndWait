@@ -1,12 +1,6 @@
-import {
-  Component,
-  DestroyRef,
-  Input,
-  OnChanges,
-  SimpleChanges,
-  inject,
-} from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Component, computed, inject, input } from '@angular/core';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { map, of, startWith, switchMap } from 'rxjs';
 import { ResortId } from '../../../../core/constants/park.constants';
 import { ParkLlDailySnapshot } from '../../../../core/models/historical.models';
 import { HistoricalDataService } from '../../../../core/services/historical-data.service';
@@ -28,30 +22,50 @@ interface ParkLlHistoryRow {
   premierPassSoldOut: boolean;
 }
 
+interface ParkLlHistoryState {
+  loading: boolean;
+  rows: ParkLlHistoryRow[];
+}
+
 @Component({
   selector: 'app-park-ll-stats-panel',
-  standalone: true,
   templateUrl: './park-ll-stats-panel.component.html',
   styleUrl: './park-ll-stats-panel.component.scss',
 })
-export class ParkLlStatsPanelComponent implements OnChanges {
+export class ParkLlStatsPanelComponent {
   private readonly historicalData = inject(HistoricalDataService);
-  private readonly destroyRef = inject(DestroyRef);
 
-  @Input({ required: true }) parkId!: string;
-  @Input({ required: true }) resort!: ResortId;
-  @Input() parkLightningLanePricing: Record<string, ParkLightningLanePricing> =
-    {};
+  readonly parkId = input.required<string>();
+  readonly resort = input.required<ResortId>();
+  readonly parkLightningLanePricing = input<Record<string, ParkLightningLanePricing>>({});
 
-  historyLoading = false;
-  historyRows: ParkLlHistoryRow[] = [];
+  private readonly history = toSignal(
+    toObservable(computed(() => ({ parkId: this.parkId(), resort: this.resort() }))).pipe(
+      switchMap(({ parkId, resort }) => {
+        if (resort !== 'wdw' || !parkId) {
+          return of<ParkLlHistoryState>({ loading: false, rows: [] });
+        }
+        return this.historicalData.getParkLlHistory(parkId).pipe(
+          map((entries): ParkLlHistoryState => ({
+            loading: false,
+            rows: this.buildHistoryRows(entries),
+          })),
+          startWith<ParkLlHistoryState>({ loading: true, rows: [] })
+        );
+      })
+    ),
+    { initialValue: { loading: false, rows: [] } }
+  );
+
+  readonly historyLoading = computed(() => this.history().loading);
+  readonly historyRows = computed(() => this.history().rows);
 
   get showPanel(): boolean {
-    return this.resort === 'wdw';
+    return this.resort() === 'wdw';
   }
 
   get pricing(): ParkLightningLanePricing | null {
-    const entry = this.parkLightningLanePricing[this.parkId];
+    const entry = this.parkLightningLanePricing()[this.parkId()];
     if (!entry || !hasLightningLanePricePair(entry.multiPass, entry.premierPass)) {
       return null;
     }
@@ -60,29 +74,7 @@ export class ParkLlStatsPanelComponent implements OnChanges {
   }
 
   get hasHistory(): boolean {
-    return this.historyRows.length > 0;
-  }
-
-  ngOnChanges(changes: SimpleChanges): void {
-    if (changes['parkId'] || changes['resort']) {
-      this.loadHistory();
-    }
-  }
-
-  private loadHistory(): void {
-    if (this.resort !== 'wdw' || !this.parkId) {
-      this.historyRows = [];
-      return;
-    }
-
-    this.historyLoading = true;
-    this.historicalData
-      .getParkLlHistory(this.parkId)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((entries) => {
-        this.historyRows = this.buildHistoryRows(entries);
-        this.historyLoading = false;
-      });
+    return this.historyRows().length > 0;
   }
 
   private buildHistoryRows(entries: ParkLlDailySnapshot[]): ParkLlHistoryRow[] {

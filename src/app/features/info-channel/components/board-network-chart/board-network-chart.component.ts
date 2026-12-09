@@ -1,13 +1,4 @@
-import {
-  AfterViewInit,
-  Component,
-  ElementRef,
-  Input,
-  OnChanges,
-  OnDestroy,
-  SimpleChanges,
-  ViewChild,
-} from '@angular/core';
+import { Component, ElementRef, afterRenderEffect, computed, input, viewChild } from '@angular/core';
 import { Chart, ChartConfiguration } from 'chart.js/auto';
 import {
   DEFAULT_CHART_PALETTE,
@@ -24,11 +15,10 @@ export interface NetworkParkAvg {
 
 @Component({
   selector: 'app-board-network-chart',
-  standalone: true,
   template: `
-    <div class="chart-shell" [class.is-empty]="!hasData">
+    <div class="chart-shell" [class.is-empty]="!hasData()">
       <canvas #canvas></canvas>
-      @if (!hasData) {
+      @if (!hasData()) {
         <span class="empty-label">Network waits loading…</span>
       }
     </div>
@@ -59,49 +49,31 @@ export interface NetworkParkAvg {
     `,
   ],
 })
-export class BoardNetworkChartComponent implements AfterViewInit, OnChanges, OnDestroy {
-  @ViewChild('canvas', { static: true })
-  private readonly canvasRef!: ElementRef<HTMLCanvasElement>;
+export class BoardNetworkChartComponent {
+  private readonly canvasRef = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
 
-  @Input() parks: NetworkParkAvg[] = [];
+  readonly parks = input<NetworkParkAvg[]>([]);
 
-  private chart: Chart<'bar'> | null = null;
-  private viewReady = false;
+  protected readonly hasData = computed(() =>
+    this.parks().some((park) => park.averageWait !== null)
+  );
 
-  get hasData(): boolean {
-    return this.parks.some((park) => park.averageWait !== null);
+  constructor() {
+    afterRenderEffect((onCleanup) => {
+      const chart = this.draw();
+      onCleanup(() => destroyChart(chart));
+    });
   }
 
-  ngAfterViewInit(): void {
-    this.viewReady = true;
-    this.render();
-  }
-
-  ngOnChanges(changes: SimpleChanges): void {
-    if (!this.viewReady) {
-      return;
-    }
-    if (changes['parks']) {
-      this.render();
-    }
-  }
-
-  ngOnDestroy(): void {
-    destroyChart(this.chart);
-    this.chart = null;
-  }
-
-  private render(): void {
-    destroyChart(this.chart);
-    this.chart = null;
-
-    if (!this.hasData) {
-      return;
+  private draw(): Chart<'bar'> | null {
+    if (!this.hasData()) {
+      return null;
     }
 
-    const labels = this.parks.map((park) => park.label);
-    const values = this.parks.map((park) => park.averageWait ?? 0);
-    const colors = this.parks.map((park) =>
+    const parks = this.parks();
+    const labels = parks.map((park) => park.label);
+    const values = parks.map((park) => park.averageWait ?? 0);
+    const colors = parks.map((park) =>
       park.active ? park.accent : `${park.accent}99`
     );
 
@@ -130,7 +102,7 @@ export class BoardNetworkChartComponent implements AfterViewInit, OnChanges, OnD
           tooltip: {
             callbacks: {
               label: (ctx) => {
-                const park = this.parks[ctx.dataIndex];
+                const park = this.parks()[ctx.dataIndex];
                 return park?.averageWait === null
                   ? ' No data'
                   : ` ${park.averageWait} min avg`;
@@ -162,6 +134,6 @@ export class BoardNetworkChartComponent implements AfterViewInit, OnChanges, OnD
       },
     };
 
-    this.chart = new Chart(this.canvasRef.nativeElement, config);
+    return new Chart(this.canvasRef().nativeElement, config);
   }
 }

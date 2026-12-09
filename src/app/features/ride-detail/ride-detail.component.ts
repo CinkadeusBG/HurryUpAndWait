@@ -1,31 +1,25 @@
 import {
-  AfterViewInit,
   Component,
-  DestroyRef,
   ElementRef,
-  Injector,
-  OnDestroy,
-  OnInit,
-  ViewChild,
-  afterNextRender,
+  afterRenderEffect,
+  computed,
   inject,
+  viewChild,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Chart } from 'chart.js/auto';
-import { CardModule } from 'primeng/card';
-import { MessageModule } from 'primeng/message';
-import { SkeletonModule } from 'primeng/skeleton';
-import { getParkById, RESORT_THEMES } from '../../core/constants/park.constants';
+import { Observable, catchError, forkJoin, map, of, shareReplay, startWith, switchMap, tap } from 'rxjs';
+import { ResortId, getParkById, RESORT_THEMES } from '../../core/constants/park.constants';
 import {
   AttractionHistoryBundle,
   IllDailySnapshot,
-  WaitTimeSnapshot,
 } from '../../core/models/historical.models';
 import { HiddenAttractionsService } from '../../core/services/hidden-attractions.service';
 import { HistoricalDataService } from '../../core/services/historical-data.service';
 import { ThemeParksService } from '../../core/services/theme-parks.service';
 import {
+  WaitChartPalette,
   buildBarChartConfig,
   buildIllDailyBarChartConfig,
   computeDayOfWeekAverages,
@@ -46,347 +40,267 @@ import {
   buildLightningLanePurchaseMap,
   getLightningLanePrice,
 } from '../../core/utils/lightning-lane.utils';
-import { forkJoin } from 'rxjs';
 import { WaitTrendChartComponent } from '../../shared/components/wait-trend-chart/wait-trend-chart.component';
+
+interface RideRoute {
+  parkId: string;
+  attractionId: string;
+  resort: ResortId;
+}
+
+interface HistoryState {
+  loading: boolean;
+  error: string | null;
+  history: AttractionHistoryBundle | null;
+}
+
+interface IllHistoryState {
+  loading: boolean;
+  rows: IllDailySnapshot[];
+}
+
+const HISTORY_LOADING: HistoryState = { loading: true, error: null, history: null };
+const ILL_LOADING: IllHistoryState = { loading: true, rows: [] };
 
 @Component({
   selector: 'app-ride-detail',
-  standalone: true,
-  imports: [
-    RouterLink,
-    CardModule,
-    SkeletonModule,
-    MessageModule,
-    WaitTrendChartComponent,
-  ],
+  imports: [RouterLink, WaitTrendChartComponent],
   templateUrl: './ride-detail.component.html',
   styleUrl: './ride-detail.component.scss',
 })
-export class RideDetailComponent implements OnInit, AfterViewInit, OnDestroy {
+export class RideDetailComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly historicalData = inject(HistoricalDataService);
   private readonly hiddenAttractions = inject(HiddenAttractionsService);
   private readonly themeParksService = inject(ThemeParksService);
-  private readonly destroyRef = inject(DestroyRef);
-  private readonly injector = inject(Injector);
 
-  parkId = '';
-  attractionId = '';
-  parkName = '';
-  resortLabel = '';
-  resort: 'wdw' | 'universal' = 'wdw';
-  accent = RESORT_THEMES.wdw.accent;
+  readonly timeZone = 'America/New_York';
 
-  attractionHidden = false;
-  loading = true;
-  error: string | null = null;
-  history: AttractionHistoryBundle | null = null;
-  illHistory: IllDailySnapshot[] = [];
-  liveIllPrice: LightningLanePriceInfo | null = null;
-  illLoading = true;
-  timeZone = 'America/New_York';
-  hasFifteenMinuteAverages = false;
-  showIllSection = false;
-  todayEntries: WaitTimeSnapshot[] = [];
-  recentEntries: WaitTimeSnapshot[] = [];
-
-  private fifteenMinuteBuckets: {
-    label: string;
-    averageWait: number | null;
-  }[] = [];
-
-  @ViewChild('fifteenMinuteCanvas') fifteenMinuteCanvas?: ElementRef<HTMLCanvasElement>;
-  @ViewChild('dowCanvas') dowCanvas?: ElementRef<HTMLCanvasElement>;
-  @ViewChild('illCanvas') illCanvas?: ElementRef<HTMLCanvasElement>;
-
-  private fifteenMinuteChart: Chart<'bar'> | null = null;
-  private dowChart: Chart<'bar'> | null = null;
-  private illChart: Chart<'bar'> | null = null;
-
-  ngOnInit(): void {
-    this.hiddenAttractions.hidden$
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(() => {
-        this.attractionHidden = this.hiddenAttractions.isHidden(this.attractionId);
-      });
-
-    this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
+  private readonly ride$: Observable<RideRoute | null> = this.route.paramMap.pipe(
+    map((params) => {
       const parkId = params.get('parkId');
       const attractionId = params.get('attractionId');
-
       if (!parkId || !attractionId) {
-        void this.router.navigate(['/']);
-        return;
+        return null;
       }
+      return { parkId, attractionId, resort: getParkById(parkId)?.resort ?? 'wdw' };
+    }),
+    tap((ride) => {
+      if (!ride) {
+        void this.router.navigate(['/']);
+      }
+    }),
+    shareReplay({ bufferSize: 1, refCount: true })
+  );
 
-      this.parkId = parkId;
-      this.attractionId = attractionId;
-      this.attractionHidden = this.hiddenAttractions.isHidden(attractionId);
+  private readonly ride = toSignal(this.ride$, { initialValue: null });
 
-      const park = getParkById(parkId);
-      this.parkName = park?.shortName ?? 'Park';
-      this.resort = park?.resort ?? 'wdw';
-      this.resortLabel = RESORT_THEMES[this.resort].label;
-      this.accent = RESORT_THEMES[this.resort].accent;
+  readonly parkName = computed(() => getParkById(this.ride()?.parkId ?? '')?.shortName ?? 'Park');
+  readonly resort = computed<ResortId>(() => this.ride()?.resort ?? 'wdw');
+  readonly resortLabel = computed(() => RESORT_THEMES[this.resort()].label);
+  readonly palette = computed<WaitChartPalette>(() => {
+    const accent = RESORT_THEMES[this.resort()].accent;
+    return {
+      line: accent,
+      fill: `${accent}33`,
+      grid: 'rgba(255, 255, 255, 0.08)',
+      text: '#8fa0c4',
+    };
+  });
+  readonly attractionHidden = computed(() => {
+    const attractionId = this.ride()?.attractionId;
+    return !!attractionId && this.hiddenAttractions.isHidden(attractionId);
+  });
 
-      this.loadHistory();
-      this.loadIllData();
-    });
-  }
+  private readonly historyState = toSignal(
+    this.ride$.pipe(
+      switchMap((ride) =>
+        ride
+          ? this.historicalData.getAttractionHistory(ride.parkId, ride.attractionId).pipe(
+              map((history): HistoryState => ({ loading: false, error: null, history })),
+              catchError(() =>
+                of<HistoryState>({
+                  loading: false,
+                  error: 'Unable to load historical wait times.',
+                  history: null,
+                })
+              ),
+              startWith(HISTORY_LOADING)
+            )
+          : of(HISTORY_LOADING)
+      )
+    ),
+    { initialValue: HISTORY_LOADING }
+  );
 
-  ngAfterViewInit(): void {
-    this.destroyRef.onDestroy(() => {
-      destroyChart(this.fifteenMinuteChart);
-      destroyChart(this.dowChart);
-      destroyChart(this.illChart);
-    });
-  }
+  readonly loading = computed(() => this.historyState().loading);
+  readonly error = computed(() => this.historyState().error);
+  readonly history = computed(() => this.historyState().history);
+  private readonly historyEntries = computed(() => this.history()?.entries ?? []);
+  readonly hasHistory = computed(() => this.historyEntries().length > 0);
+  readonly todayEntries = computed(() => getTodayEntries(this.historyEntries(), this.timeZone));
+  readonly recentEntries = computed(() => getRecentEntries(this.historyEntries(), 6));
+  private readonly fifteenMinuteBuckets = computed(() =>
+    computeFifteenMinuteAverages(this.historyEntries(), this.timeZone).filter(
+      (bucket) => bucket.sampleCount > 0
+    )
+  );
+  readonly hasFifteenMinuteAverages = computed(() => this.fifteenMinuteBuckets().length > 0);
 
-  ngOnDestroy(): void {
-    destroyChart(this.fifteenMinuteChart);
-    destroyChart(this.dowChart);
-    destroyChart(this.illChart);
-  }
+  private readonly illState = toSignal(
+    this.ride$.pipe(
+      switchMap((ride) =>
+        ride?.resort === 'wdw'
+          ? this.historicalData.getAttractionIllHistory(ride.parkId, ride.attractionId).pipe(
+              map((rows): IllHistoryState => ({ loading: false, rows })),
+              startWith(ILL_LOADING)
+            )
+          : of<IllHistoryState>({ loading: false, rows: [] })
+      )
+    ),
+    { initialValue: ILL_LOADING }
+  );
 
-  get hasHistory(): boolean {
-    return (this.history?.entries.length ?? 0) > 0;
-  }
+  readonly liveIllPrice = toSignal(
+    this.ride$.pipe(
+      switchMap((ride) =>
+        ride?.resort === 'wdw'
+          ? this.watchLiveIllPrice(ride).pipe(startWith(null))
+          : of(null)
+      )
+    ),
+    { initialValue: null }
+  );
 
-  get hasIllHistory(): boolean {
-    return this.illHistory.length > 0;
-  }
-
-  get liveIllPriceLabel(): string | null {
-    return this.liveIllPrice?.formatted ?? null;
-  }
-
-  get liveIllSoldOut(): boolean {
-    return this.liveIllPrice?.available === false;
-  }
-
-  get latestIllSnapshot(): IllDailySnapshot | null {
-    if (!this.illHistory.length) {
-      return null;
-    }
-
-    return this.illHistory[this.illHistory.length - 1];
-  }
-
-  get latestIllPriceLabel(): string | null {
-    const latest = this.latestIllSnapshot;
+  readonly illLoading = computed(() => this.illState().loading);
+  readonly illHistory = computed(() => this.illState().rows);
+  readonly hasIllHistory = computed(() => this.illHistory().length > 0);
+  readonly showIllSection = computed(
+    () => this.resort() === 'wdw' && (this.hasIllHistory() || !!this.liveIllPrice())
+  );
+  readonly liveIllPriceLabel = computed(() => this.liveIllPrice()?.formatted ?? null);
+  readonly liveIllSoldOut = computed(() => this.liveIllPrice()?.available === false);
+  readonly latestIllSnapshot = computed(() => this.illHistory().at(-1) ?? null);
+  readonly latestIllPriceLabel = computed(() => {
+    const latest = this.latestIllSnapshot();
     return latest ? formatIllPriceCents(latest.priceCents) : null;
-  }
-
-  get latestIllDateLabel(): string | null {
-    const latest = this.latestIllSnapshot;
+  });
+  readonly latestIllDateLabel = computed(() => {
+    const latest = this.latestIllSnapshot();
     return latest ? formatIllLocalDate(latest.localDate) : null;
-  }
-
-  get averageIllPriceLabel(): string | null {
-    const average = averageIllPriceCents(this.illHistory);
+  });
+  readonly averageIllPriceLabel = computed(() => {
+    const average = averageIllPriceCents(this.illHistory());
     return average != null ? formatIllPriceCents(average) : null;
-  }
+  });
+  readonly illSoldOutDays = computed(
+    () => this.illHistory().filter((entry) => entry.soldOut).length
+  );
 
-  get illSoldOutDays(): number {
-    return this.illHistory.filter((entry) => entry.soldOut).length;
+  private readonly fifteenMinuteCanvas = viewChild<ElementRef<HTMLCanvasElement>>('fifteenMinuteCanvas');
+  private readonly dowCanvas = viewChild<ElementRef<HTMLCanvasElement>>('dowCanvas');
+  private readonly illCanvas = viewChild<ElementRef<HTMLCanvasElement>>('illCanvas');
+
+  constructor() {
+    afterRenderEffect((onCleanup) => {
+      const chart = this.drawIllChart();
+      onCleanup(() => destroyChart(chart));
+    });
+    afterRenderEffect((onCleanup) => {
+      const chart = this.drawFifteenMinuteChart();
+      onCleanup(() => destroyChart(chart));
+    });
+    afterRenderEffect((onCleanup) => {
+      const chart = this.drawDayOfWeekChart();
+      onCleanup(() => destroyChart(chart));
+    });
   }
 
   toggleHidden(): void {
-    if (!this.attractionId) {
-      return;
+    const attractionId = this.ride()?.attractionId;
+    if (attractionId) {
+      this.hiddenAttractions.toggleHidden(attractionId);
     }
-
-    this.hiddenAttractions.toggleHidden(this.attractionId);
   }
 
-  private loadHistory(): void {
-    this.loading = true;
-    this.error = null;
-    this.history = null;
-    this.todayEntries = [];
-    this.recentEntries = [];
-    this.hasFifteenMinuteAverages = false;
-    this.fifteenMinuteBuckets = [];
-
-    this.historicalData
-      .getAttractionHistory(this.parkId, this.attractionId)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (bundle) => {
-          this.history = bundle;
-          this.todayEntries = getTodayEntries(bundle.entries, this.timeZone);
-          this.recentEntries = getRecentEntries(bundle.entries, 6, this.timeZone);
-          this.prepareFifteenMinuteBuckets();
-          this.loading = false;
-          afterNextRender(() => this.renderAggregateCharts(), {
-            injector: this.injector,
-          });
-        },
-        error: () => {
-          this.error = 'Unable to load historical wait times.';
-          this.loading = false;
-        },
-      });
-  }
-
-  private loadIllData(): void {
-    this.illHistory = [];
-    this.liveIllPrice = null;
-    this.illLoading = true;
-    this.refreshIllSection();
-
-    if (this.resort !== 'wdw') {
-      this.illLoading = false;
-      return;
-    }
-
-    this.historicalData
-      .getAttractionIllHistory(this.parkId, this.attractionId)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((entries) => {
-        this.illHistory = entries;
-        this.illLoading = false;
-        this.refreshIllSection();
-        afterNextRender(() => this.renderIllChart(), { injector: this.injector });
-      });
-
-    forkJoin({
-      live: this.themeParksService.getLiveData(this.parkId),
-      schedule: this.themeParksService.getSchedule(this.parkId),
-    })
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: ({ live, schedule }) => {
-          const item = live.liveData.find((entry) => entry.id === this.attractionId);
-          if (!item) {
-            this.refreshIllSection();
-            return;
-          }
-
-          const purchaseMap = buildLightningLanePurchaseMap(
-            schedule.schedule,
-            live.timezone
-          );
-          this.liveIllPrice = getLightningLanePrice(item, undefined, purchaseMap);
-          this.refreshIllSection();
-        },
-        error: () => {
-          this.liveIllPrice = null;
-          this.refreshIllSection();
-        },
-      });
-  }
-
-  private refreshIllSection(): void {
-    this.showIllSection =
-      this.resort === 'wdw' &&
-      (this.illHistory.length > 0 || !!this.liveIllPrice);
-  }
-
-  private prepareFifteenMinuteBuckets(): void {
-    if (!this.history?.entries.length) {
-      this.fifteenMinuteBuckets = [];
-      this.hasFifteenMinuteAverages = false;
-      return;
-    }
-
-    const fifteenMinute = computeFifteenMinuteAverages(
-      this.history.entries,
-      this.timeZone
-    ).filter((bucket) => bucket.sampleCount > 0);
-
-    this.fifteenMinuteBuckets = fifteenMinute;
-    this.hasFifteenMinuteAverages = fifteenMinute.length > 0;
-  }
-
-  private renderIllChart(): void {
-    if (!this.illCanvas || !this.illHistory.length) {
-      return;
-    }
-
-    ensureWeekendChartPlugins();
-    destroyChart(this.illChart);
-    this.illChart = new Chart(
-      this.illCanvas.nativeElement,
-      buildIllDailyBarChartConfig(
-        this.illHistory,
-        {
-          line: this.accent,
-          fill: `${this.accent}33`,
-          grid: 'rgba(255, 255, 255, 0.08)',
-          text: '#8fa0c4',
-        },
-        this.timeZone
-      )
+  private watchLiveIllPrice(ride: RideRoute): Observable<LightningLanePriceInfo | null> {
+    return forkJoin({
+      live: this.themeParksService.getLiveData(ride.parkId),
+      schedule: this.themeParksService.getSchedule(ride.parkId),
+    }).pipe(
+      map(({ live, schedule }) => {
+        const item = live.liveData.find((entry) => entry.id === ride.attractionId);
+        if (!item) {
+          return null;
+        }
+        const purchaseMap = buildLightningLanePurchaseMap(schedule.schedule, live.timezone);
+        return getLightningLanePrice(item, undefined, purchaseMap);
+      }),
+      catchError(() => of(null))
     );
   }
 
-  private renderAggregateCharts(): void {
-    if (!this.history?.entries.length) {
-      return;
+  private drawIllChart(): Chart<'bar'> | null {
+    const canvas = this.illCanvas();
+    const rows = this.illHistory();
+    if (!canvas || !rows.length) {
+      return null;
     }
 
     ensureWeekendChartPlugins();
-    const palette = {
-      line: this.accent,
-      fill: `${this.accent}33`,
-      grid: 'rgba(255, 255, 255, 0.08)',
-      text: '#8fa0c4',
-    };
-
-    if (this.hasFifteenMinuteAverages) {
-      this.renderFifteenMinuteChart();
-    } else {
-      destroyChart(this.fifteenMinuteChart);
-      this.fifteenMinuteChart = null;
-    }
-
-    const dow = computeDayOfWeekAverages(this.history.entries, this.timeZone);
-    const dowLabels = dow.map((bucket) => bucket.label);
-    const dowValues = dow.map((bucket) => bucket.averageWait);
-
-    if (this.dowCanvas) {
-      destroyChart(this.dowChart);
-      this.dowChart = new Chart(
-        this.dowCanvas.nativeElement,
-        buildBarChartConfig(dowLabels, dowValues, palette, {
-          weekendBarIndices: [...WEEKEND_DAY_INDICES],
-        })
-      );
-    }
+    return new Chart(
+      canvas.nativeElement,
+      buildIllDailyBarChartConfig(rows, this.palette(), this.timeZone)
+    );
   }
 
-  private renderFifteenMinuteChart(): void {
-    if (!this.fifteenMinuteCanvas || !this.fifteenMinuteBuckets.length) {
-      return;
+  private drawFifteenMinuteChart(): Chart<'bar'> | null {
+    const canvas = this.fifteenMinuteCanvas();
+    const buckets = this.fifteenMinuteBuckets();
+    if (!canvas || !buckets.length) {
+      return null;
     }
 
-    const palette = {
-      line: this.accent,
-      fill: `${this.accent}33`,
-      grid: 'rgba(255, 255, 255, 0.08)',
-      text: '#8fa0c4',
-    };
-
-    destroyChart(this.fifteenMinuteChart);
-    this.fifteenMinuteChart = new Chart(
-      this.fifteenMinuteCanvas.nativeElement,
+    ensureWeekendChartPlugins();
+    const narrow = window.innerWidth < 640;
+    return new Chart(
+      canvas.nativeElement,
       buildBarChartConfig(
-        this.fifteenMinuteBuckets.map((bucket) => bucket.label),
-        this.fifteenMinuteBuckets.map((bucket) => bucket.averageWait),
-        palette,
+        buckets.map((bucket) => bucket.label),
+        buckets.map((bucket) => bucket.averageWait),
+        this.palette(),
         {
           scales: {
             x: {
               ticks: {
-                maxTicksLimit: window.innerWidth < 640 ? 6 : 16,
-                maxRotation: window.innerWidth < 640 ? 0 : 45,
+                maxTicksLimit: narrow ? 6 : 16,
+                maxRotation: narrow ? 0 : 45,
                 autoSkip: true,
               },
             },
           },
         }
+      )
+    );
+  }
+
+  private drawDayOfWeekChart(): Chart<'bar'> | null {
+    const canvas = this.dowCanvas();
+    const entries = this.historyEntries();
+    if (!canvas || !entries.length) {
+      return null;
+    }
+
+    ensureWeekendChartPlugins();
+    const dow = computeDayOfWeekAverages(entries, this.timeZone);
+    return new Chart(
+      canvas.nativeElement,
+      buildBarChartConfig(
+        dow.map((bucket) => bucket.label),
+        dow.map((bucket) => bucket.averageWait),
+        this.palette(),
+        { weekendBarIndices: [...WEEKEND_DAY_INDICES] }
       )
     );
   }

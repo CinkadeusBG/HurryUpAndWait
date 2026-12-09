@@ -1,4 +1,4 @@
-import { Injectable, inject } from '@angular/core';
+import { inject, Service } from '@angular/core';
 import {
   Observable,
   catchError,
@@ -38,7 +38,7 @@ import { HistoricalDataService } from './historical-data.service';
 import { ThemeParksService } from './theme-parks.service';
 import { WeatherService } from './weather.service';
 
-@Injectable({ providedIn: 'root' })
+@Service()
 export class ParkCapacityService {
   private readonly themeParksService = inject(ThemeParksService);
   private readonly historicalData = inject(HistoricalDataService);

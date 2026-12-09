@@ -1,13 +1,4 @@
-import {
-  AfterViewInit,
-  Component,
-  ElementRef,
-  Input,
-  OnChanges,
-  OnDestroy,
-  SimpleChanges,
-  ViewChild,
-} from '@angular/core';
+import { Component, ElementRef, afterRenderEffect, input, viewChild } from '@angular/core';
 import { Chart, ChartConfiguration } from 'chart.js/auto';
 import { AttractionViewModel } from '../../../../core/models/theme-parks.models';
 import {
@@ -19,11 +10,10 @@ import { classifyWaitBand, shortenAttractionName } from '../../utils/board-data.
 
 @Component({
   selector: 'app-board-waits-chart',
-  standalone: true,
   template: `
-    <div class="chart-shell" [class.is-empty]="!rides.length">
+    <div class="chart-shell" [class.is-empty]="!rides().length">
       <canvas #canvas></canvas>
-      @if (!rides.length) {
+      @if (!rides().length) {
         <span class="empty-label">No posted waits to chart</span>
       }
     </div>
@@ -57,46 +47,28 @@ import { classifyWaitBand, shortenAttractionName } from '../../utils/board-data.
     `,
   ],
 })
-export class BoardWaitsChartComponent implements AfterViewInit, OnChanges, OnDestroy {
-  @ViewChild('canvas', { static: true })
-  private readonly canvasRef!: ElementRef<HTMLCanvasElement>;
+export class BoardWaitsChartComponent {
+  private readonly canvasRef = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
 
-  @Input() rides: AttractionViewModel[] = [];
-  @Input() accent = '#3b9eff';
+  readonly rides = input<AttractionViewModel[]>([]);
+  readonly accent = input('#3b9eff');
 
-  private chart: Chart<'bar'> | null = null;
-  private viewReady = false;
-
-  ngAfterViewInit(): void {
-    this.viewReady = true;
-    this.render();
+  constructor() {
+    afterRenderEffect((onCleanup) => {
+      const chart = this.draw();
+      onCleanup(() => destroyChart(chart));
+    });
   }
 
-  ngOnChanges(changes: SimpleChanges): void {
-    if (!this.viewReady) {
-      return;
-    }
-    if (changes['rides'] || changes['accent']) {
-      this.render();
-    }
-  }
-
-  ngOnDestroy(): void {
-    destroyChart(this.chart);
-    this.chart = null;
-  }
-
-  private render(): void {
-    destroyChart(this.chart);
-    this.chart = null;
-
-    if (!this.rides.length) {
-      return;
+  private draw(): Chart<'bar'> | null {
+    const rides = this.rides();
+    if (!rides.length) {
+      return null;
     }
 
-    const labels = this.rides.map((ride) => shortenAttractionName(ride.name, 22));
-    const values = this.rides.map((ride) => ride.waitTime ?? 0);
-    const colors = this.rides.map((ride) => bandColor(classifyWaitBand(ride.waitTime)));
+    const labels = rides.map((ride) => shortenAttractionName(ride.name, 22));
+    const values = rides.map((ride) => ride.waitTime ?? 0);
+    const colors = rides.map((ride) => bandColor(classifyWaitBand(ride.waitTime)));
 
     const config: ChartConfiguration<'bar'> = {
       type: 'bar',
@@ -151,7 +123,7 @@ export class BoardWaitsChartComponent implements AfterViewInit, OnChanges, OnDes
       },
     };
 
-    this.chart = new Chart(this.canvasRef.nativeElement, config);
+    return new Chart(this.canvasRef().nativeElement, config);
   }
 }
 

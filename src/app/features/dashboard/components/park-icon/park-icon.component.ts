@@ -1,9 +1,8 @@
-import { Component, Input } from '@angular/core';
+import { Component, input } from '@angular/core';
 
 @Component({
   selector: 'app-park-icon',
-  standalone: true,
-  template: `<span class="park-emoji" aria-hidden="true">{{ emoji }}</span>`,
+  template: `<span class="park-emoji" aria-hidden="true">{{ emoji() }}</span>`,
   styles: `
     :host {
       display: inline-flex;
@@ -19,5 +18,5 @@ import { Component, Input } from '@angular/core';
   `,
 })
 export class ParkIconComponent {
-  @Input({ required: true }) emoji!: string;
+  readonly emoji = input.required<string>();
 }

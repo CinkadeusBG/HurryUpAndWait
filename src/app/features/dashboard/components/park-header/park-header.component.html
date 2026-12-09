@@ -1,6 +1,6 @@
 <header
   class="park-header glass-panel"
-  [class.is-collapsed]="trayCollapsed"
+  [class.is-collapsed]="trayCollapsed()"
   [style.--resort-accent]="theme.accent"
 >
   <div class="brand-row">
@@ -30,11 +30,13 @@
           />
         </svg>
       </div>
+      <!-- The chevron button inside is the keyboard control; this wider tap target only serves pointers. -->
+      <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
       <div class="compact-title-btn" (click)="onCompactTitleClick()">
         <span class="title-copy">
           <p class="eyebrow">{{ appName }}</p>
           <h1 class="title">
-            <span class="title-full">{{ favoritesMode ? 'My Favorites' : 'Live Wait Times' }}</span>
+            <span class="title-full">{{ favoritesMode() ? 'My Favorites' : 'Live Wait Times' }}</span>
             <span class="title-compact">{{ compactTitle }}</span>
           </h1>
         </span>
@@ -42,7 +44,7 @@
           type="button"
           class="compact-chevron-btn"
           (click)="$event.stopPropagation(); onCompactTitleClick()"
-          [attr.aria-expanded]="isPhone ? !trayCollapsed : null"
+          [attr.aria-expanded]="isPhone() ? !trayCollapsed() : null"
           [attr.aria-label]="compactTitleLabel"
         >
           <i class="compact-chevron pi pi-chevron-down" aria-hidden="true"></i>
@@ -64,11 +66,11 @@
         title="Local park time"
       >
         <i class="pi pi-clock" aria-hidden="true"></i>
-        <span class="park-time-value">{{ parkLocalTime }}</span>
+        <span class="park-time-value">{{ parkLocalTime() }}</span>
         <span class="park-time-label">Park time</span>
       </div>
 
-      @if (weatherState.weather; as weather) {
+      @if (weatherState().weather; as weather) {
         <div class="weather-badge" [attr.aria-label]="weatherAriaLabel()" [title]="weather.label">
           <span class="weather-icon" [class]="'weather-' + weather.iconVariant" aria-hidden="true">
             @switch (weather.iconVariant) {
@@ -107,7 +109,7 @@
           </span>
           <span class="weather-temp">{{ weather.temperatureF }}°</span>
         </div>
-      } @else if (weatherState.loading) {
+      } @else if (weatherState().loading) {
         <div class="weather-badge weather-badge-loading" aria-label="Loading weather">
           <i class="pi pi-spin pi-spinner" aria-hidden="true"></i>
         </div>
@@ -119,78 +121,72 @@
     <div class="header-tray-inner">
   <div class="selector-row">
     <div class="resort-toggles">
-      <p-selectButton
-        class="resort-full"
-        [options]="resortOptions"
-        [ngModel]="selectedResort"
-        (ngModelChange)="onResortSelect($event)"
-        optionLabel="label"
-        optionValue="value"
-        styleClass="resort-toggle"
-        [disabled]="favoritesMode"
-      ></p-selectButton>
-      <p-selectButton
-        class="resort-short"
-        [options]="resortOptionsShort"
-        [ngModel]="selectedResort"
-        (ngModelChange)="onResortSelect($event)"
-        optionLabel="label"
-        optionValue="value"
-        styleClass="resort-toggle"
-        [disabled]="favoritesMode"
-      ></p-selectButton>
+      <div class="segmented resort-toggle" role="group" aria-label="Resort">
+        @for (option of resortOptions; track option.value) {
+          <button
+            type="button"
+            class="segmented__btn"
+            [attr.aria-pressed]="selectedResort() === option.value"
+            [disabled]="favoritesMode()"
+            (click)="onResortSelect(option.value)"
+          >
+            <span class="label-full">{{ option.label }}</span>
+            <span class="label-short">{{ option.shortLabel }}</span>
+          </button>
+        }
+      </div>
     </div>
 
     <button
       type="button"
       class="favorites-toggle"
-      [class.active]="favoritesMode"
+      [class.active]="favoritesMode()"
       (click)="onFavoritesToggle()"
-      [attr.aria-pressed]="favoritesMode"
+      [attr.aria-pressed]="favoritesMode()"
     >
       <i class="pi pi-star-fill"></i>
       <span>Favorites</span>
-      @if (favoriteCount > 0) {
-        <span class="favorites-count">{{ favoriteCount }}</span>
+      @if (favoriteCount() > 0) {
+        <span class="favorites-count">{{ favoriteCount() }}</span>
       }
     </button>
 
     <button
       type="button"
       class="hidden-toggle"
-      [class.active]="showHidden"
+      [class.active]="showHidden()"
       (click)="onShowHiddenToggle()"
-      [attr.aria-pressed]="showHidden"
+      [attr.aria-pressed]="showHidden()"
       [attr.aria-label]="showHiddenLabel"
       [title]="showHiddenLabel"
     >
-      <i [class]="showHidden ? 'pi pi-eye' : 'pi pi-eye-slash'" aria-hidden="true"></i>
-      <span class="hidden-toggle-label">{{ showHidden ? 'All' : 'Hidden' }}</span>
-      @if (hiddenCount > 0) {
-        <span class="favorites-count">{{ hiddenCount }}</span>
+      <i [class]="showHidden() ? 'pi pi-eye' : 'pi pi-eye-slash'" aria-hidden="true"></i>
+      <span class="hidden-toggle-label">{{ showHidden() ? 'All' : 'Hidden' }}</span>
+      @if (hiddenCount() > 0) {
+        <span class="favorites-count">{{ hiddenCount() }}</span>
       }
     </button>
   </div>
 
   <div class="park-selector-row">
-    @if (favoritesMode) {
+    @if (favoritesMode()) {
       <p class="favorites-hint">Showing starred attractions across all parks and resorts.</p>
     } @else {
       <div class="park-chip-scroll" role="tablist" aria-label="Select park">
-        @for (park of parks; track park.id) {
+        @for (park of parks(); track park.id) {
           <button
             type="button"
             class="park-chip"
             role="tab"
-            [attr.aria-selected]="park.id === selectedParkId"
-            [class.active]="park.id === selectedParkId"
+            [attr.aria-selected]="park.id === selectedParkId()"
+            [class.active]="park.id === selectedParkId()"
             [class.has-lightning-lane-pricing]="
               showParkLightningLanePricing && parkLightningLanePrices(park.id)
             "
             [attr.aria-label]="parkLightningLaneAriaLabel(park) ?? park.shortName"
             (click)="onParkSelect(park.id)"
           >
-            <app-park-icon [emoji]="park.emoji"></app-park-icon>
+            <app-park-icon [emoji]="park.emoji" />
             @if (parkCapacityScore(park.id); as capacity) {
               <span
                 class="capacity-dot"
@@ -227,8 +223,8 @@
 
     <div
       class="refresh-indicator"
-      [attr.aria-label]="refreshAriaLabelText"
-      [title]="refreshAriaLabelText"
+      [attr.aria-label]="refreshAriaLabelText()"
+      [title]="refreshAriaLabelText()"
     >
       <svg class="refresh-ring" viewBox="0 0 24 24" aria-hidden="true">
         <circle
@@ -245,7 +241,7 @@
           [attr.r]="9"
           fill="none"
           [attr.stroke-dasharray]="refreshRingCircumference"
-          [attr.stroke-dashoffset]="refreshRingOffset"
+          [attr.stroke-dashoffset]="refreshRingOffset()"
         ></circle>
       </svg>
     </div>

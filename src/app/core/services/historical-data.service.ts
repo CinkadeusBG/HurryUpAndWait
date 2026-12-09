@@ -1,4 +1,4 @@
-import { Injectable, inject } from '@angular/core';
+import { inject, Service } from '@angular/core';
 import {
   Observable,
   catchError,
@@ -66,7 +66,7 @@ const PARK_LL_SELECT = `
   FROM park_ll_daily_snapshots
 `;
 
-@Injectable({ providedIn: 'root' })
+@Service()
 export class HistoricalDataService {
   private readonly turso = inject(TursoClientService);
   private readonly manifestCache = new Map<string, Observable<DataManifest>>();

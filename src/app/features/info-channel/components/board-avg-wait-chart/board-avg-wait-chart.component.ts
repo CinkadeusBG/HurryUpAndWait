@@ -1,13 +1,4 @@
-import {
-  AfterViewInit,
-  Component,
-  ElementRef,
-  Input,
-  OnChanges,
-  OnDestroy,
-  SimpleChanges,
-  ViewChild,
-} from '@angular/core';
+import { Component, ElementRef, afterRenderEffect, input, viewChild } from '@angular/core';
 import { Chart, ChartConfiguration } from 'chart.js/auto';
 import {
   DEFAULT_CHART_PALETTE,
@@ -22,11 +13,10 @@ export interface AvgWaitPoint {
 
 @Component({
   selector: 'app-board-avg-wait-chart',
-  standalone: true,
   template: `
-    <div class="chart-shell" [class.is-empty]="!points.length">
+    <div class="chart-shell" [class.is-empty]="!points().length">
       <canvas #canvas></canvas>
-      @if (!points.length) {
+      @if (!points().length) {
         <span class="empty-label">Avg wait trend warming up</span>
       }
     </div>
@@ -59,46 +49,28 @@ export interface AvgWaitPoint {
     `,
   ],
 })
-export class BoardAvgWaitChartComponent implements AfterViewInit, OnChanges, OnDestroy {
-  @ViewChild('canvas', { static: true })
-  private readonly canvasRef!: ElementRef<HTMLCanvasElement>;
+export class BoardAvgWaitChartComponent {
+  private readonly canvasRef = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
 
-  @Input() points: AvgWaitPoint[] = [];
-  @Input() accent = '#3b9eff';
+  readonly points = input<AvgWaitPoint[]>([]);
+  readonly accent = input('#3b9eff');
 
-  private chart: Chart<'line'> | null = null;
-  private viewReady = false;
-
-  ngAfterViewInit(): void {
-    this.viewReady = true;
-    this.render();
+  constructor() {
+    afterRenderEffect((onCleanup) => {
+      const chart = this.draw();
+      onCleanup(() => destroyChart(chart));
+    });
   }
 
-  ngOnChanges(changes: SimpleChanges): void {
-    if (!this.viewReady) {
-      return;
-    }
-    if (changes['points'] || changes['accent']) {
-      this.render();
-    }
-  }
-
-  ngOnDestroy(): void {
-    destroyChart(this.chart);
-    this.chart = null;
-  }
-
-  private render(): void {
-    destroyChart(this.chart);
-    this.chart = null;
-
-    if (!this.points.length) {
-      return;
+  private draw(): Chart<'line'> | null {
+    const points = this.points();
+    if (!points.length) {
+      return null;
     }
 
-    const labels = this.points.map((point) => point.label);
-    const values = this.points.map((point) => point.wait);
-    const fill = hexToRgba(this.accent, 0.18);
+    const labels = points.map((point) => point.label);
+    const values = points.map((point) => point.wait);
+    const fill = hexToRgba(this.accent(), 0.18);
 
     const config: ChartConfiguration<'line'> = {
       type: 'line',
@@ -107,7 +79,7 @@ export class BoardAvgWaitChartComponent implements AfterViewInit, OnChanges, OnD
         datasets: [
           {
             data: values,
-            borderColor: this.accent,
+            borderColor: this.accent(),
             backgroundColor: fill,
             borderWidth: 2.5,
             pointRadius: values.length > 18 ? 0 : 3,
@@ -154,7 +126,7 @@ export class BoardAvgWaitChartComponent implements AfterViewInit, OnChanges, OnD
       },
     };
 
-    this.chart = new Chart(this.canvasRef.nativeElement, config);
+    return new Chart(this.canvasRef().nativeElement, config);
   }
 }
 

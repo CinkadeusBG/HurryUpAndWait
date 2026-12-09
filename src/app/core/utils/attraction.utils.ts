@@ -52,7 +52,7 @@ const PERFORMANCE_SHOWTIME_TYPES = new Set(['Performance Time', 'Performance']);
 
 function getTimingWindows(
   item: ExperienceTimingSource
-): Array<{ type: string; startTime?: string; endTime?: string }> {
+): { type: string; startTime?: string; endTime?: string }[] {
   if (item.showtimes.length) {
     return item.showtimes;
   }
@@ -165,10 +165,10 @@ export interface AttractionViewContext {
 export function toAttractionViewModel(
   item: LiveDataItem,
   areaMap: Record<string, string>,
-  favoriteIds: Set<string>,
+  favoriteIds: ReadonlySet<string>,
   metadataMap: Record<string, EntityMetadata> = {},
   context: AttractionViewContext = {},
-  lightningLanePurchases: Map<string, SchedulePurchase> = new Map()
+  lightningLanePurchases = new Map<string, SchedulePurchase>()
 ): AttractionViewModel {
   const area = areaMap[item.id] ?? null;
   const metadata = metadataMap[item.id];

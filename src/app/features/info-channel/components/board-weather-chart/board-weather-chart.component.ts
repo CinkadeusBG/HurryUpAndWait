@@ -1,13 +1,4 @@
-import {
-  AfterViewInit,
-  Component,
-  ElementRef,
-  Input,
-  OnChanges,
-  OnDestroy,
-  SimpleChanges,
-  ViewChild,
-} from '@angular/core';
+import { Component, ElementRef, afterRenderEffect, input, viewChild } from '@angular/core';
 import { Chart, ChartConfiguration } from 'chart.js/auto';
 import { WeatherHourlyPoint } from '../../../../core/models/weather.models';
 import { destroyChart } from '../../../../core/utils/chart.utils';
@@ -15,11 +6,10 @@ import { formatShowTime } from '../../../../core/utils/attraction.utils';
 
 @Component({
   selector: 'app-board-weather-chart',
-  standalone: true,
   template: `
-    <div class="chart-shell" [class.is-empty]="!hourly.length">
+    <div class="chart-shell" [class.is-empty]="!hourly().length">
       <canvas #canvas></canvas>
-      @if (!hourly.length) {
+      @if (!hourly().length) {
         <span class="empty-label">Forecast unavailable</span>
       }
     </div>
@@ -50,49 +40,31 @@ import { formatShowTime } from '../../../../core/utils/attraction.utils';
     `,
   ],
 })
-export class BoardWeatherChartComponent implements AfterViewInit, OnChanges, OnDestroy {
-  @ViewChild('canvas', { static: true })
-  private readonly canvasRef!: ElementRef<HTMLCanvasElement>;
+export class BoardWeatherChartComponent {
+  private readonly canvasRef = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
 
-  @Input() hourly: WeatherHourlyPoint[] = [];
-  @Input() timezone = 'America/New_York';
-  @Input() accent = '#3b9eff';
+  readonly hourly = input<WeatherHourlyPoint[]>([]);
+  readonly timezone = input('America/New_York');
+  readonly accent = input('#3b9eff');
 
-  private chart: Chart | null = null;
-  private viewReady = false;
-
-  ngAfterViewInit(): void {
-    this.viewReady = true;
-    this.render();
+  constructor() {
+    afterRenderEffect((onCleanup) => {
+      const chart = this.draw();
+      onCleanup(() => destroyChart(chart));
+    });
   }
 
-  ngOnChanges(changes: SimpleChanges): void {
-    if (!this.viewReady) {
-      return;
-    }
-    if (changes['hourly'] || changes['timezone'] || changes['accent']) {
-      this.render();
-    }
-  }
-
-  ngOnDestroy(): void {
-    destroyChart(this.chart);
-    this.chart = null;
-  }
-
-  private render(): void {
-    destroyChart(this.chart);
-    this.chart = null;
-
-    if (!this.hourly.length) {
-      return;
+  private draw(): Chart | null {
+    const hourly = this.hourly();
+    if (!hourly.length) {
+      return null;
     }
 
-    const labels = this.hourly.map((hour) =>
-      formatShowTime(hour.time, this.timezone).replace(/:00/, '')
+    const labels = hourly.map((hour) =>
+      formatShowTime(hour.time, this.timezone()).replace(/:00/, '')
     );
-    const temps = this.hourly.map((hour) => hour.temperatureF);
-    const rain = this.hourly.map((hour) =>
+    const temps = hourly.map((hour) => hour.temperatureF);
+    const rain = hourly.map((hour) =>
       hour.precipProbability === null ? null : hour.precipProbability
     );
 
@@ -217,6 +189,6 @@ export class BoardWeatherChartComponent implements AfterViewInit, OnChanges, OnD
       },
     };
 
-    this.chart = new Chart(this.canvasRef.nativeElement, config);
+    return new Chart(this.canvasRef().nativeElement, config);
   }
 }

@@ -1,10 +1,10 @@
 <div
   class="board"
-  [attr.data-resort]="resort"
-  [class.is-transitioning]="transitionPhase !== 'idle'"
-  [class.phase-out]="transitionPhase === 'out'"
-  [class.phase-in]="transitionPhase === 'in'"
-  [attr.data-slide]="slideDirection"
+  [attr.data-resort]="resort()"
+  [class.is-transitioning]="transitionPhase() !== 'idle'"
+  [class.phase-out]="transitionPhase() === 'out'"
+  [class.phase-in]="transitionPhase() === 'in'"
+  [attr.data-slide]="slideDirection()"
 >
   <header class="board-top">
     <div class="brand-block">
@@ -20,27 +20,27 @@
 
     <div
       class="park-headline"
-      [class.phase-out]="transitionPhase === 'out'"
-      [class.phase-in]="transitionPhase === 'in'"
-      [attr.data-key]="contentKey"
+      [class.phase-out]="transitionPhase() === 'out'"
+      [class.phase-in]="transitionPhase() === 'in'"
+      [attr.data-key]="contentKey()"
     >
-      <span class="park-emoji" aria-hidden="true">{{ selectedPark.emoji }}</span>
+      <span class="park-emoji" aria-hidden="true">{{ selectedPark().emoji }}</span>
       <div>
-        <p class="resort-label">{{ theme.label }}</p>
-        <h2>{{ selectedPark.name }}</h2>
+        <p class="resort-label">{{ theme().label }}</p>
+        <h2>{{ selectedPark().name }}</h2>
       </div>
     </div>
 
     <div class="top-meta">
-      <div class="live-badge" [class.is-stale]="!!error">
+      <div class="live-badge" [class.is-stale]="!!error()">
         <span class="live-dot" aria-hidden="true"></span>
         <span class="live-text">LIVE</span>
-        <span class="live-stamp">{{ liveStamp }}</span>
+        <span class="live-stamp">{{ liveStamp() }}</span>
       </div>
       <div class="clock-chip">
         <i class="pi pi-clock" aria-hidden="true"></i>
-        <span>{{ parkLocalTime }}</span>
-        <span class="clock-date">{{ clockNow | date: 'EEE MMM d' }}</span>
+        <span>{{ parkLocalTime() }}</span>
+        <span class="clock-date">{{ clockNow() | date: 'EEE MMM d' }}</span>
       </div>
       <button type="button" class="icon-btn" (click)="openSettings()" aria-label="Board settings">
         <i class="pi pi-cog" aria-hidden="true"></i>
@@ -54,42 +54,42 @@
         type="button"
         class="park-tab"
         role="tab"
-        [class.active]="i === parkIndex"
-        [attr.aria-selected]="i === parkIndex"
+        [class.active]="i === parkIndex()"
+        [attr.aria-selected]="i === parkIndex()"
         (click)="selectPark(i)"
       >
-        <app-park-icon [emoji]="park.emoji"></app-park-icon>
+        <app-park-icon [emoji]="park.emoji" />
         <span>{{ park.shortName }}</span>
       </button>
     }
     <div class="rotation-track" aria-hidden="true">
-      <div class="rotation-fill" [style.width.%]="rotationProgress * 100"></div>
+      <div class="rotation-fill" [style.width.%]="rotationProgress() * 100"></div>
     </div>
   </div>
 
-  @if (error) {
-    <div class="error-strip">{{ error }}</div>
+  @if (error()) {
+    <div class="error-strip">{{ error() }}</div>
   }
 
   <main
     class="board-grid"
-    [class.phase-out]="transitionPhase === 'out'"
-    [class.phase-in]="transitionPhase === 'in'"
-    [attr.data-slide]="slideDirection"
-    [attr.data-key]="contentKey"
+    [class.phase-out]="transitionPhase() === 'out'"
+    [class.phase-in]="transitionPhase() === 'in'"
+    [attr.data-slide]="slideDirection()"
+    [attr.data-key]="contentKey()"
   >
     <!-- Hours + Lightning Lane (Disney only when priced) — under park chips -->
-    <section class="panel hours-ll-panel" [class.has-ll]="showLightningLane">
+    <section class="panel hours-ll-panel" [class.has-ll]="showLightningLane()">
       <div class="hours-half">
         <div class="panel-head">
           <h3>Park hours</h3>
           <span class="panel-sub">Today</span>
         </div>
-        @if (!scheduleHours.length) {
+        @if (!scheduleHours().length) {
           <p class="panel-empty compact">No hours posted</p>
         } @else {
           <ul class="hours-list">
-            @for (entry of scheduleHours; track entry.type + entry.openLabel) {
+            @for (entry of scheduleHours(); track entry.type + entry.openLabel) {
               <li>
                 <div class="hours-label">
                   <strong>{{ entry.label }}</strong>
@@ -108,7 +108,7 @@
         }
       </div>
 
-      @if (showLightningLane && lightningLane) {
+      @if (showLightningLane() && lightningLane(); as lightningLane) {
         <div class="ll-half">
           <div class="panel-head ll-panel-head">
             <span class="ll-title-bolt" aria-hidden="true">⚡</span>
@@ -140,29 +140,29 @@
     <!-- Hero / park pulse -->
     <section class="panel hero-panel">
       <div class="hero-visual" aria-hidden="true">
+        <div class="hero-photo" [style.background-image]="heroImageCss()"></div>
         <div class="hero-orb"></div>
         <div class="hero-grid-lines"></div>
-        <div class="hero-park-mark">{{ selectedPark.emoji }}</div>
       </div>
       <div class="hero-body">
         <p class="panel-kicker">Park pulse</p>
         <div class="hero-metrics">
           <div class="metric">
             <span class="metric-value">
-              {{ insights.averageWait !== null ? insights.averageWait + 'm' : '—' }}
+              {{ insights().averageWait !== null ? insights().averageWait + 'm' : '—' }}
             </span>
             <span class="metric-label">Avg wait</span>
           </div>
           <div class="metric">
-            <span class="metric-value" [ngClass]="capacityWordClass">{{ capacityLabel }}</span>
+            <span class="metric-value" [class]="capacityWordClass()">{{ capacityLabel() }}</span>
             <span class="metric-label">Crowd</span>
           </div>
           <div class="metric">
-            <span class="metric-value">{{ insights.openRideCount }}</span>
+            <span class="metric-value">{{ insights().openRideCount }}</span>
             <span class="metric-label">Open rides</span>
           </div>
           <div class="metric">
-            <span class="metric-value">{{ insights.downRideCount }}</span>
+            <span class="metric-value">{{ insights().downRideCount }}</span>
             <span class="metric-label">Down</span>
           </div>
         </div>
@@ -173,10 +173,9 @@
             <span class="avg-chart-sub">Park-wide · ~6h</span>
           </div>
           <div class="avg-chart-wrap">
-            <app-board-avg-wait-chart
-              [points]="avgWaitSeries"
-              [accent]="theme.accent"
-            ></app-board-avg-wait-chart>
+            <app-board-avg-wait-chart [points]="avgWaitSeries()"
+              [accent]="theme().accent"
+             />
           </div>
         </div>
 
@@ -197,7 +196,7 @@
               <span class="band-hint">{{ waitBandMeta[band].hint }}</span>
             </header>
             <ul class="band-list">
-              @if (loading && !bandList(band).length) {
+              @if (loading() && !bandList(band).length) {
                 <li class="band-empty">Loading…</li>
               } @else if (!bandList(band).length) {
                 <li class="band-empty">None right now</li>
@@ -245,10 +244,9 @@
         <span class="panel-sub">Top posted standbys</span>
       </div>
       <div class="chart-wrap">
-        <app-board-waits-chart
-          [rides]="chartRides"
-          [accent]="theme.accent"
-        ></app-board-waits-chart>
+        <app-board-waits-chart [rides]="chartRides()"
+          [accent]="theme().accent"
+         />
       </div>
     </section>
 
@@ -256,9 +254,9 @@
     <section class="panel weather-panel">
       <div class="panel-head">
         <h3>Weather</h3>
-        <span class="panel-sub">{{ theme.label }}</span>
+        <span class="panel-sub">{{ theme().label }}</span>
       </div>
-      @if (forecast.weather; as weather) {
+      @if (forecast().weather; as weather) {
         <div class="weather-body">
           <div class="weather-now">
             <span
@@ -278,17 +276,16 @@
             }
           </div>
           <div class="weather-chart-wrap">
-            <app-board-weather-chart
-              [hourly]="forecast.hourly"
-              [timezone]="timezone"
-              [accent]="theme.accent"
-            ></app-board-weather-chart>
+            <app-board-weather-chart [hourly]="forecast().hourly"
+              [timezone]="timezone()"
+              [accent]="theme().accent"
+             />
           </div>
         </div>
-      } @else if (forecast.loading) {
+      } @else if (forecast().loading) {
         <p class="panel-empty">Loading forecast…</p>
       } @else {
-        <p class="panel-empty">{{ forecast.error || 'Weather unavailable' }}</p>
+        <p class="panel-empty">{{ forecast().error || 'Weather unavailable' }}</p>
       }
     </section>
 
@@ -298,11 +295,11 @@
         <h3>Up next</h3>
         <span class="panel-sub">Shows &amp; performances</span>
       </div>
-      @if (!nextShows.length) {
+      @if (!nextShows().length) {
         <p class="panel-empty">No upcoming showtimes</p>
       } @else {
         <ul class="shows-list">
-          @for (show of nextShows; track show.id) {
+          @for (show of nextShows(); track show.id) {
             <li>
               <span class="show-time">{{ show.nextTime }}</span>
               <span class="show-name">{{ show.name }}</span>
@@ -321,11 +318,11 @@
         <h3>Rides to avoid</h3>
         <span class="panel-sub">Down, refurb, or extreme waits</span>
       </div>
-      @if (!avoidList.length) {
+      @if (!avoidList().length) {
         <p class="panel-empty">Nothing extreme right now</p>
       } @else {
         <ul class="avoid-list">
-          @for (ride of avoidList; track ride.id) {
+          @for (ride of avoidList(); track ride.id) {
             <li>
               <div class="avoid-main">
                 <span class="avoid-name">{{ ride.name }}</span>
@@ -362,32 +359,32 @@
         <div class="insight-stats">
           <div class="insight-card">
             <span class="insight-label">Busiest</span>
-            <strong>{{ insights.busiestRide?.name || '—' }}</strong>
+            <strong>{{ insights().busiestRide?.name || '—' }}</strong>
             <span class="insight-meta">
-              @if (insights.busiestRide?.waitTime != null) {
-                {{ insights.busiestRide!.waitTime }} min
+              @if ((insights().busiestRide?.waitTime ?? null) !== null) {
+                {{ insights().busiestRide!.waitTime }} min
               }
             </span>
           </div>
           <div class="insight-card">
             <span class="insight-label">Shortest</span>
-            <strong>{{ insights.shortestRide?.name || '—' }}</strong>
+            <strong>{{ insights().shortestRide?.name || '—' }}</strong>
             <span class="insight-meta">
-              @if (insights.shortestRide?.waitTime != null) {
-                {{ insights.shortestRide!.waitTime }} min
+              @if ((insights().shortestRide?.waitTime ?? null) !== null) {
+                {{ insights().shortestRide!.waitTime }} min
               }
             </span>
           </div>
           <div class="insight-card">
             <span class="insight-label">Median wait</span>
             <strong>
-              {{ insights.medianWait !== null ? insights.medianWait + 'm' : '—' }}
+              {{ insights().medianWait !== null ? insights().medianWait + 'm' : '—' }}
             </strong>
-            <span class="insight-meta">{{ insights.under15Count }} under 15m</span>
+            <span class="insight-meta">{{ insights().under15Count }} under 15m</span>
           </div>
           <div class="insight-card network">
             <span class="insight-label">Network</span>
-            <strong>{{ networkOpenRides }}</strong>
+            <strong>{{ networkOpenRides() }}</strong>
             <span class="insight-meta">open rides · {{ parks.length }} parks</span>
           </div>
         </div>
@@ -395,17 +392,16 @@
           <div class="insight-chart-card">
             <span class="insight-chart-label">Wait mix</span>
             <div class="insight-chart-wrap">
-              <app-board-band-mix-chart
-                [major]="insights.majorCount"
-                [moderate]="insights.moderateCount"
-                [light]="insights.lightCount"
-              ></app-board-band-mix-chart>
+              <app-board-band-mix-chart [major]="insights().majorCount"
+                [moderate]="insights().moderateCount"
+                [light]="insights().lightCount"
+               />
             </div>
           </div>
           <div class="insight-chart-card wide">
             <span class="insight-chart-label">Network avg waits</span>
             <div class="insight-chart-wrap">
-              <app-board-network-chart [parks]="networkParkAvgs"></app-board-network-chart>
+              <app-board-network-chart [parks]="networkParkAvgs()" />
             </div>
           </div>
         </div>
@@ -415,38 +411,41 @@
 
   <footer class="board-footer">
     <span>Powered by ThemeParks.wiki · Weather via Open-Meteo</span>
-    <span class="footer-hint">Auto-rotates every {{ rotationMs / 1000 }}s · use park chips to switch</span>
+    <span class="footer-hint">Auto-rotates every {{ rotationMs() / 1000 }}s · use park chips to switch</span>
   </footer>
 </div>
 
-<p-dialog
-  header="Board settings"
-  [(visible)]="settingsOpen"
-  [modal]="true"
-  [draggable]="false"
-  [resizable]="false"
-  [style]="{ width: 'min(28rem, 92vw)' }"
-  styleClass="board-settings-dialog"
-  (onHide)="cancelSettings()"
+<dialog
+  #settingsDialog
+  class="board-settings-dialog"
+  aria-labelledby="board-settings-title"
+  (cancel)="cancelSettings()"
 >
-  <div class="settings-body">
+  <header class="dialog-header">
+    <h2 id="board-settings-title" class="dialog-title">Board settings</h2>
+    <button type="button" class="dialog-close" aria-label="Close" (click)="cancelSettings()">
+      <i class="pi pi-times" aria-hidden="true"></i>
+    </button>
+  </header>
+  <div class="dialog-content settings-body">
     <label class="settings-label" for="rotation-slider">Park rotation interval</label>
     <p class="settings-hint">How long each park stays on screen before the next one.</p>
     <div class="settings-row">
-      <p-slider
-        inputId="rotation-slider"
-        [(ngModel)]="draftRotationSec"
+      <input
+        type="range"
+        id="rotation-slider"
+        class="rotation-slider"
         [min]="minRotationMs / 1000"
         [max]="maxRotationMs / 1000"
         [step]="rotationStepMs / 1000"
-        styleClass="rotation-slider"
-      ></p-slider>
-      <span class="settings-value">{{ draftRotationSec }}s</span>
+        [(ngModel)]="draftRotationSec"
+      />
+      <span class="settings-value">{{ draftRotationSec() }}s</span>
     </div>
     <p class="settings-future">More options (park filters, density) will land here later.</p>
   </div>
-  <ng-template pTemplate="footer">
+  <footer class="dialog-footer">
     <button type="button" class="dialog-btn ghost" (click)="cancelSettings()">Cancel</button>
     <button type="button" class="dialog-btn primary" (click)="saveSettings()">Save</button>
-  </ng-template>
-</p-dialog>
+  </footer>
+</dialog>

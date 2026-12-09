@@ -1,23 +1,13 @@
-import {
-  AfterViewInit,
-  Component,
-  ElementRef,
-  Input,
-  OnChanges,
-  OnDestroy,
-  SimpleChanges,
-  ViewChild,
-} from '@angular/core';
+import { Component, ElementRef, afterRenderEffect, computed, input, viewChild } from '@angular/core';
 import { Chart, ChartConfiguration } from 'chart.js/auto';
 import { destroyChart } from '../../../../core/utils/chart.utils';
 
 @Component({
   selector: 'app-board-band-mix-chart',
-  standalone: true,
   template: `
-    <div class="chart-shell" [class.is-empty]="total === 0">
+    <div class="chart-shell" [class.is-empty]="total() === 0">
       <canvas #canvas></canvas>
-      @if (total === 0) {
+      @if (total() === 0) {
         <span class="empty-label">No posted waits</span>
       }
     </div>
@@ -48,46 +38,26 @@ import { destroyChart } from '../../../../core/utils/chart.utils';
     `,
   ],
 })
-export class BoardBandMixChartComponent implements AfterViewInit, OnChanges, OnDestroy {
-  @ViewChild('canvas', { static: true })
-  private readonly canvasRef!: ElementRef<HTMLCanvasElement>;
+export class BoardBandMixChartComponent {
+  private readonly canvasRef = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
 
-  @Input() major = 0;
-  @Input() moderate = 0;
-  @Input() light = 0;
+  readonly major = input(0);
+  readonly moderate = input(0);
+  readonly light = input(0);
 
-  private chart: Chart<'doughnut'> | null = null;
-  private viewReady = false;
+  protected readonly total = computed(() => this.major() + this.moderate() + this.light());
 
-  get total(): number {
-    return this.major + this.moderate + this.light;
+  constructor() {
+    afterRenderEffect((onCleanup) => {
+      const chart = this.draw();
+      onCleanup(() => destroyChart(chart));
+    });
   }
 
-  ngAfterViewInit(): void {
-    this.viewReady = true;
-    this.render();
-  }
-
-  ngOnChanges(changes: SimpleChanges): void {
-    if (!this.viewReady) {
-      return;
-    }
-    if (changes['major'] || changes['moderate'] || changes['light']) {
-      this.render();
-    }
-  }
-
-  ngOnDestroy(): void {
-    destroyChart(this.chart);
-    this.chart = null;
-  }
-
-  private render(): void {
-    destroyChart(this.chart);
-    this.chart = null;
-
-    if (this.total === 0) {
-      return;
+  private draw(): Chart<'doughnut'> | null {
+    const total = this.total();
+    if (total === 0) {
+      return null;
     }
 
     const config: ChartConfiguration<'doughnut'> = {
@@ -96,7 +66,7 @@ export class BoardBandMixChartComponent implements AfterViewInit, OnChanges, OnD
         labels: ['Major', 'Moderate', 'Light'],
         datasets: [
           {
-            data: [this.major, this.moderate, this.light],
+            data: [this.major(), this.moderate(), this.light()],
             backgroundColor: ['#f87171cc', '#fb923ccc', '#4ade80cc'],
             borderColor: ['#f87171', '#fb923c', '#4ade80'],
             borderWidth: 1.5,
@@ -123,7 +93,7 @@ export class BoardBandMixChartComponent implements AfterViewInit, OnChanges, OnD
             callbacks: {
               label: (ctx) => {
                 const value = Number(ctx.raw ?? 0);
-                const pct = this.total ? Math.round((value / this.total) * 100) : 0;
+                const pct = Math.round((value / total) * 100);
                 return ` ${ctx.label}: ${value} (${pct}%)`;
               },
             },
@@ -132,6 +102,6 @@ export class BoardBandMixChartComponent implements AfterViewInit, OnChanges, OnD
       },
     };
 
-    this.chart = new Chart(this.canvasRef.nativeElement, config);
+    return new Chart(this.canvasRef().nativeElement, config);
   }
 }

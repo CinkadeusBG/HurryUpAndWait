@@ -1,5 +1,5 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Injectable } from '@angular/core';
+import { inject, Service } from '@angular/core';
 import {
   Observable,
   catchError,
@@ -25,12 +25,12 @@ import {
 } from '../models/weather.models';
 import { formatTemperatureF, mapWeatherCode } from '../utils/weather.utils';
 
-@Injectable({ providedIn: 'root' })
+@Service()
 export class WeatherService {
+  private readonly http = inject(HttpClient);
+
   private readonly cache = new Map<ResortId, Observable<ResortWeatherState>>();
   private readonly forecastCache = new Map<ResortId, Observable<ResortForecastState>>();
-
-  constructor(private readonly http: HttpClient) {}
 
   /** Polls current conditions for the selected resort every 15 minutes. */
   watchResortWeather(resort: ResortId): Observable<ResortWeatherState> {
@@ -191,7 +191,7 @@ function buildHourlyPoints(
 function resolvePrecipProbabilityNext3h(
   currentTime: string,
   hourlyTimes: string[],
-  probabilities: Array<number | null>
+  probabilities: (number | null)[]
 ): number | null {
   if (!hourlyTimes.length || !probabilities.length) {
     return null;

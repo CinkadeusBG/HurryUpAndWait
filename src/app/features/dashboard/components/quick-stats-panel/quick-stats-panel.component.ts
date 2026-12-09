@@ -1,4 +1,4 @@
-import { Component, Input } from '@angular/core';
+import { Component, input } from '@angular/core';
 import { AttractionViewModel } from '../../../../core/models/theme-parks.models';
 import {
   ParkCapacityScore,
@@ -15,18 +15,17 @@ interface QuickStat {
 
 @Component({
   selector: 'app-quick-stats-panel',
-  standalone: true,
   templateUrl: './quick-stats-panel.component.html',
   styleUrl: './quick-stats-panel.component.scss',
 })
 export class QuickStatsPanelComponent {
-  @Input({ required: true }) openAttractions: AttractionViewModel[] = [];
-  @Input({ required: true }) closedCount = 0;
-  @Input() parkCapacityScore: ParkCapacityScore | null = null;
-  @Input() parkIsOpen = false;
+  readonly openAttractions = input.required<AttractionViewModel[]>();
+  readonly closedCount = input.required<number>();
+  readonly parkCapacityScore = input<ParkCapacityScore | null>(null);
+  readonly parkIsOpen = input(false);
 
   get stats(): QuickStat[] {
-    const rides = this.openAttractions.filter((item) => item.entityType === 'ATTRACTION');
+    const rides = this.openAttractions().filter((item) => item.entityType === 'ATTRACTION');
     const operatingRides = rides.filter((item) => item.displayStatus === 'Open');
     const waits = operatingRides
       .map((item) => item.waitTime)
@@ -57,7 +56,7 @@ export class QuickStatsPanelComponent {
       },
       {
         label: 'Closed / unavailable',
-        value: `${this.closedCount}`,
+        value: `${this.closedCount()}`,
         icon: 'pi pi-lock',
         tone: 'tone-closed',
       },
@@ -90,7 +89,7 @@ export class QuickStatsPanelComponent {
   }
 
   private get projectedCrowdStat(): QuickStat {
-    if (!this.parkIsOpen) {
+    if (!this.parkIsOpen()) {
       return {
         label: 'Projected crowd',
         value: 'Closed',
@@ -99,7 +98,7 @@ export class QuickStatsPanelComponent {
       };
     }
 
-    const score = this.parkCapacityScore;
+    const score = this.parkCapacityScore();
     if (!score) {
       return {
         label: 'Projected crowd',

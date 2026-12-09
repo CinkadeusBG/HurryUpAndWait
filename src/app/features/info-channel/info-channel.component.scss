@@ -363,6 +363,15 @@
   pointer-events: none;
 }
 
+// Kept faint so the park photo reads as atmosphere behind the metrics, not as content.
+.hero-photo {
+  position: absolute;
+  inset: 0;
+  background-position: center;
+  background-size: cover;
+  opacity: 0.14;
+}
+
 .hero-orb {
   position: absolute;
   width: 70%;
@@ -383,15 +392,6 @@
     linear-gradient(90deg, rgba(255, 255, 255, 0.12) 1px, transparent 1px);
   background-size: 28px 28px;
   mask-image: linear-gradient(180deg, #000 20%, transparent 95%);
-}
-
-.hero-park-mark {
-  position: absolute;
-  right: 0.8rem;
-  bottom: 0.5rem;
-  font-size: clamp(3rem, 6vw, 5rem);
-  opacity: 0.18;
-  filter: grayscale(0.15);
 }
 
 .hero-body {
@@ -1166,6 +1166,77 @@
 
 .footer-hint {
   opacity: 0.85;
+}
+
+.board-settings-dialog {
+  width: min(28rem, 92vw);
+  padding: 0;
+  border: 1px solid #424b57;
+  border-radius: 6px;
+  background: #1f2937;
+  color: rgba(255, 255, 255, 0.87);
+  box-shadow:
+    0 11px 15px -7px rgba(0, 0, 0, 0.2),
+    0 24px 38px 3px rgba(0, 0, 0, 0.14),
+    0 9px 46px 8px rgba(0, 0, 0, 0.12);
+
+  &::backdrop {
+    background-color: rgba(0, 0, 0, 0.4);
+  }
+}
+
+.dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1.5rem;
+}
+
+.dialog-title {
+  margin: 0;
+  font-family: inherit;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.dialog-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.6);
+  cursor: pointer;
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.03);
+    color: rgba(255, 255, 255, 0.87);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-primary);
+    outline-offset: 2px;
+  }
+}
+
+.dialog-content {
+  padding: 0 1.5rem 2rem;
+}
+
+.dialog-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding: 0 1.5rem 1.5rem;
+}
+
+.rotation-slider {
+  width: 100%;
+  accent-color: #60a5fa;
+  cursor: pointer;
 }
 
 .settings-body {

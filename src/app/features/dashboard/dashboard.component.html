@@ -1,106 +1,101 @@
-<div class="dashboard" [class.favorites-mode]="favoritesMode">
-  <app-park-header
-    [selectedResort]="selectedResort"
-    [selectedParkId]="selectedParkId"
-    [parks]="parks"
-    [parkLightningLanePricing]="parkLightningLanePricing"
-    [parkCapacityScores]="parkCapacityScores"
-    [parkOpenByPark]="parkOpenByPark"
-    [lastRefreshed]="lastRefreshed"
-    [parkTimezone]="parkTimezone"
-    [favoritesMode]="favoritesMode"
-    [favoriteCount]="favoriteCount"
-    [showHidden]="showHidden"
-    [hiddenCount]="hiddenInViewCount"
+<div class="dashboard" [class.favorites-mode]="favoritesMode()">
+  <app-park-header [selectedResort]="selectedResort()"
+    [selectedParkId]="selectedParkId()"
+    [parks]="parks()"
+    [parkLightningLanePricing]="parkLightningLanePricing()"
+    [parkCapacityScores]="parkCapacityScores()"
+    [parkOpenByPark]="parkOpenByPark()"
+    [lastRefreshed]="lastRefreshed()"
+    [parkTimezone]="parkTimezone()"
+    [favoritesMode]="favoritesMode()"
+    [favoriteCount]="favoriteCount()"
+    [showHidden]="showHidden()"
+    [hiddenCount]="hiddenInViewCount()"
     (resortChange)="onResortChange($event)"
     (parkChange)="onParkChange($event)"
     (favoritesModeChange)="onFavoritesModeChange($event)"
     (showHiddenChange)="onShowHiddenChange($event)"
-  ></app-park-header>
+   />
 
-  @if (error) {
-    <p-message severity="error" [text]="error" styleClass="error-banner"></p-message>
+  @if (error()) {
+    <div class="banner banner--error error-banner" role="alert">
+      <i class="pi pi-times-circle" aria-hidden="true"></i>
+      <span>{{ error() }}</span>
+    </div>
   }
 
   <main class="dashboard-main">
-    @if (activeTab === 'waits') {
-      <app-filter-toolbar
-        [search]="search"
-        [sort]="sort"
-        (searchChange)="search = $event"
-        (sortChange)="sort = $event"
-      ></app-filter-toolbar>
+    @if (activeTab() === 'waits') {
+      <app-filter-toolbar [search]="search()"
+        [sort]="sort()"
+        (searchChange)="search.set($event)"
+        (sortChange)="sort.set($event)"
+       />
 
       <section class="attractions-section">
-        @if (loading) {
+        @if (loading()) {
           <div class="skeleton-grid">
             @for (item of [1, 2, 3, 4, 5, 6]; track item) {
-              <p-skeleton height="10rem" borderRadius="18px"></p-skeleton>
+              <div class="skeleton" [style.height]="'10rem'" [style.border-radius]="'18px'" aria-hidden="true"></div>
             }
           </div>
-        } @else if (openAttractions.length === 0 && closedAttractions.length === 0) {
-          <p class="empty-state">{{ emptyStateMessage }}</p>
-        } @else if (openAttractions.length > 0) {
+        } @else if (openAttractions().length === 0 && closedAttractions().length === 0) {
+          <p class="empty-state">{{ emptyStateMessage() }}</p>
+        } @else if (openAttractions().length > 0) {
           <div class="attraction-grid">
-            @for (attraction of openAttractions; track attraction.id) {
-              <app-attraction-card
-                [attraction]="attraction"
-                [showParkName]="favoritesMode"
-                [parkTimezone]="parkTimezone"
+            @for (attraction of openAttractions(); track attraction.id) {
+              <app-attraction-card [attraction]="attraction"
+                [showParkName]="favoritesMode()"
+                [parkTimezone]="parkTimezone()"
                 [trendEntries]="sparklineTrendFor(attraction.id)"
                 [lastKnownWait]="sparklineLastWaitFor(attraction.id)"
                 [hidden]="isAttractionHidden(attraction.id)"
                 (favoriteToggle)="onFavoriteToggle($event)"
                 (hideToggle)="onHideToggle($event)"
-              ></app-attraction-card>
+               />
             }
           </div>
         }
       </section>
 
-      @if (!loading) {
-        <app-closed-rides-panel
-          [closedAttractions]="closedAttractions"
-          [showParkName]="favoritesMode"
-          [parkTimezone]="parkTimezone"
-          [sparklineTrends]="sparklineTrends"
-          [sparklineLastWaits]="sparklineLastWaits"
-          [hiddenIds]="hiddenIds"
+      @if (!loading()) {
+        <app-closed-rides-panel [closedAttractions]="closedAttractions()"
+          [showParkName]="favoritesMode()"
+          [parkTimezone]="parkTimezone()"
+          [sparklineTrends]="sparklineTrends()"
+          [sparklineLastWaits]="sparklineLastWaits()"
+          [hiddenIds]="hiddenIds()"
           (favoriteToggle)="onFavoriteToggle($event)"
           (hideToggle)="onHideToggle($event)"
-        ></app-closed-rides-panel>
+         />
       }
     }
 
-    @if (activeTab === 'hours') {
-      <app-park-hours-panel
-        [schedule]="schedule"
-        [resort]="selectedResort"
-        [parkTimezone]="parkTimezone"
-      ></app-park-hours-panel>
+    @if (activeTab() === 'hours') {
+      <app-park-hours-panel [schedule]="schedule()"
+        [resort]="selectedResort()"
+        [parkTimezone]="parkTimezone()"
+       />
     }
 
-    @if (activeTab === 'shows') {
-      <app-show-times-panel
-        [shows]="shows"
-        [hiddenIds]="hiddenIds"
-        [concealedCount]="concealedShowCount"
+    @if (activeTab() === 'shows') {
+      <app-show-times-panel [shows]="shows()"
+        [hiddenIds]="hiddenIds()"
+        [concealedCount]="concealedShowCount()"
         (hideToggle)="onHideToggle($event)"
-      ></app-show-times-panel>
+       />
     }
 
-    @if (activeTab === 'stats') {
-      <app-quick-stats-panel
-        [openAttractions]="openAttractions"
-        [closedCount]="closedAttractions.length"
-        [parkCapacityScore]="parkCapacityScores[selectedParkId]"
-        [parkIsOpen]="parkOpenByPark[selectedParkId]"
-      ></app-quick-stats-panel>
-      <app-park-ll-stats-panel
-        [parkId]="selectedParkId"
-        [resort]="selectedResort"
-        [parkLightningLanePricing]="parkLightningLanePricing"
-      ></app-park-ll-stats-panel>
+    @if (activeTab() === 'stats') {
+      <app-quick-stats-panel [openAttractions]="openAttractions()"
+        [closedCount]="closedAttractions().length"
+        [parkCapacityScore]="parkCapacityScores()[selectedParkId()]"
+        [parkIsOpen]="parkOpenByPark()[selectedParkId()]"
+       />
+      <app-park-ll-stats-panel [parkId]="selectedParkId()"
+        [resort]="selectedResort()"
+        [parkLightningLanePricing]="parkLightningLanePricing()"
+       />
     }
   </main>
 
@@ -118,7 +113,7 @@
       <button
         type="button"
         class="bottom-nav-btn"
-        [class.active]="activeTab === item.id"
+        [class.active]="activeTab() === item.id"
         (click)="setActiveTab(item.id)"
       >
         <i [class]="item.icon"></i>
