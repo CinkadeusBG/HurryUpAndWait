@@ -140,9 +140,9 @@
     <!-- Hero / park pulse -->
     <section class="panel hero-panel">
       <div class="hero-visual" aria-hidden="true">
+        <div class="hero-photo" [style.background-image]="heroImageCss()"></div>
         <div class="hero-orb"></div>
         <div class="hero-grid-lines"></div>
-        <div class="hero-park-mark">{{ selectedPark().emoji }}</div>
       </div>
       <div class="hero-body">
         <p class="panel-kicker">Park pulse</p>

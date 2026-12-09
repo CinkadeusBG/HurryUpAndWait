@@ -189,6 +189,7 @@ export class InfoChannelComponent {
   readonly selectedPark = computed(() => this.parks[this.parkIndex()] ?? this.parks[0]);
   readonly resort = computed(() => this.selectedPark().resort);
   readonly theme = computed(() => RESORT_THEMES[this.resort()]);
+  protected readonly heroImageCss = computed(() => `url('${this.selectedPark().heroImage}')`);
   private readonly currentBundle = computed(() => {
     const parkId = this.selectedPark().id;
     return this.allParksState()?.parks.find((park) => park.parkId === parkId) ?? null;

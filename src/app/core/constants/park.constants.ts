@@ -11,6 +11,8 @@ export interface ParkConfig {
   resort: ResortId;
   /** Decorative park chip emoji (hidden from screen readers; label is park name). */
   emoji: string;
+  /** Kept relative so it resolves under the GitHub Pages base href (/HurryUpAndWait/). */
+  heroImage: string;
 }
 
 export const WDW_DESTINATION_ID = 'e957da41-3552-4cf6-b636-5babc5cbc4e5';
@@ -62,6 +64,7 @@ export const PARKS: readonly ParkConfig[] = [
     shortName: 'Magic Kingdom',
     resort: 'wdw',
     emoji: '🏰',
+    heroImage: 'assets/parks/magic-kingdom.webp',
   },
   {
     id: '47f90d2c-e191-4239-a466-5892ef59a88b',
@@ -69,6 +72,7 @@ export const PARKS: readonly ParkConfig[] = [
     shortName: 'EPCOT',
     resort: 'wdw',
     emoji: '🌍',
+    heroImage: 'assets/parks/epcot.webp',
   },
   {
     id: '288747d1-8b4f-4a64-867e-ea7c9b27bad8',
@@ -76,6 +80,7 @@ export const PARKS: readonly ParkConfig[] = [
     shortName: 'Hollywood Studios',
     resort: 'wdw',
     emoji: '🏨',
+    heroImage: 'assets/parks/hollywood-studios.webp',
   },
   {
     id: '1c84a229-8862-4648-9c71-378ddd2c7693',
@@ -83,6 +88,7 @@ export const PARKS: readonly ParkConfig[] = [
     shortName: 'Animal Kingdom',
     resort: 'wdw',
     emoji: '🌳',
+    heroImage: 'assets/parks/animal-kingdom.webp',
   },
   {
     id: 'eb3f4560-2383-4a36-9152-6b3e5ed6bc57',
@@ -90,6 +96,7 @@ export const PARKS: readonly ParkConfig[] = [
     shortName: 'Studios',
     resort: 'universal',
     emoji: '🎬',
+    heroImage: 'assets/parks/universal-studios.webp',
   },
   {
     id: '267615cc-8943-4c2a-ae2c-5da728ca591f',
@@ -97,6 +104,7 @@ export const PARKS: readonly ParkConfig[] = [
     shortName: 'Islands of Adventure',
     resort: 'universal',
     emoji: '🏝️',
+    heroImage: 'assets/parks/islands-of-adventure.webp',
   },
   {
     id: '12dbb85b-265f-44e6-bccf-f1faa17211fc',
@@ -104,6 +112,7 @@ export const PARKS: readonly ParkConfig[] = [
     shortName: 'Epic Universe',
     resort: 'universal',
     emoji: '🧭',
+    heroImage: 'assets/parks/epic-universe.webp',
   },
 ] as const;
 
