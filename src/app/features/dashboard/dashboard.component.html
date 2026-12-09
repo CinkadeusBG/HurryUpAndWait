@@ -19,7 +19,10 @@
   ></app-park-header>
 
   @if (error) {
-    <p-message severity="error" [text]="error" styleClass="error-banner"></p-message>
+    <div class="banner banner--error error-banner" role="alert">
+      <i class="pi pi-times-circle" aria-hidden="true"></i>
+      <span>{{ error }}</span>
+    </div>
   }
 
   <main class="dashboard-main">
@@ -35,7 +38,7 @@
         @if (loading) {
           <div class="skeleton-grid">
             @for (item of [1, 2, 3, 4, 5, 6]; track item) {
-              <p-skeleton height="10rem" borderRadius="18px"></p-skeleton>
+              <div class="skeleton" [style.height]="'10rem'" [style.border-radius]="'18px'" aria-hidden="true"></div>
             }
           </div>
         } @else if (openAttractions.length === 0 && closedAttractions.length === 0) {

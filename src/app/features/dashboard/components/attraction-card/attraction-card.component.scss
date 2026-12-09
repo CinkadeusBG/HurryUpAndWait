@@ -31,7 +31,7 @@
   border: 0;
 }
 
-:host:hover ::ng-deep .attraction-card.p-card {
+:host:hover .attraction-card {
   transform: translateY(-3px);
   border-color: color-mix(in srgb, var(--accent-primary) 35%, rgba(255, 255, 255, 0.1));
   box-shadow:
@@ -39,7 +39,7 @@
     0 0 24px color-mix(in srgb, var(--accent-glow) 28%, transparent);
 }
 
-:host.status-down ::ng-deep .attraction-card.p-card {
+:host.status-down .attraction-card {
   border-color: rgba(248, 113, 113, 0.5);
   background: linear-gradient(
     145deg,
@@ -53,7 +53,7 @@
   }
 }
 
-:host.status-closed ::ng-deep .attraction-card.p-card {
+:host.status-closed .attraction-card {
   border-color: rgba(148, 163, 184, 0.35);
   opacity: 0.82;
 
@@ -62,7 +62,7 @@
   }
 }
 
-:host.status-refurbishment ::ng-deep .attraction-card.p-card {
+:host.status-refurbishment .attraction-card {
   border-color: rgba(251, 191, 36, 0.45);
 
   &::before {
@@ -70,7 +70,7 @@
   }
 }
 
-:host ::ng-deep .attraction-card.p-card {
+:host .attraction-card {
   position: relative;
   overflow: hidden;
   height: 100%;
@@ -100,8 +100,8 @@
   }
 }
 
-:host ::ng-deep .attraction-card .p-card-body,
-:host ::ng-deep .attraction-card .p-card-content {
+:host .attraction-card .card-body,
+:host .attraction-card .card-content {
   position: static;
   height: 100%;
 }
@@ -187,7 +187,7 @@
   flex: 1 1 auto;
 }
 
-:host.is-user-hidden ::ng-deep .attraction-card.p-card {
+:host.is-user-hidden .attraction-card {
   border-style: dashed;
   border-color: rgba(248, 113, 113, 0.4);
 }
@@ -603,13 +603,13 @@
     transition: none;
   }
 
-  :host:hover ::ng-deep .attraction-card.p-card {
+  :host:hover .attraction-card {
     transform: none;
   }
 }
 
 @media (max-width: 720px) {
-  :host:hover ::ng-deep .attraction-card.p-card {
+  :host:hover .attraction-card {
     transform: none;
   }
 
@@ -619,11 +619,11 @@
     user-select: none;
   }
 
-  .swipe-shell.is-favorited-flash ::ng-deep .attraction-card.p-card {
+  .swipe-shell.is-favorited-flash .attraction-card {
     box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent-gold) 85%, white);
   }
 
-  .swipe-shell.is-unfavorited-flash ::ng-deep .attraction-card.p-card {
+  .swipe-shell.is-unfavorited-flash .attraction-card {
     box-shadow: inset 0 0 0 2px rgba(148, 163, 184, 0.7);
   }
 
@@ -682,8 +682,8 @@
     }
   }
 
-  :host ::ng-deep .attraction-card .p-card-body,
-  :host ::ng-deep .attraction-card .p-card-content {
+  :host .attraction-card .card-body,
+  :host .attraction-card .card-content {
     padding: 0.45rem 0.65rem;
   }
 

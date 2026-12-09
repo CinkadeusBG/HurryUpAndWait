@@ -13,8 +13,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { CardModule } from 'primeng/card';
-import { OverlayPanelModule } from 'primeng/overlaypanel';
+import { ConnectedPosition, OverlayModule } from '@angular/cdk/overlay';
 import { AttractionViewModel } from '../../../../core/models/theme-parks.models';
 import { WaitTimeSnapshot } from '../../../../core/models/historical.models';
 import { WaitTrendChartComponent } from '../../../../shared/components/wait-trend-chart/wait-trend-chart.component';
@@ -44,7 +43,7 @@ import {
 @Component({
   selector: 'app-attraction-card',
   standalone: true,
-  imports: [CardModule, OverlayPanelModule, RouterLink, WaitTrendChartComponent],
+  imports: [OverlayModule, RouterLink, WaitTrendChartComponent],
   templateUrl: './attraction-card.component.html',
   styleUrl: './attraction-card.component.scss',
   host: {
@@ -434,6 +433,38 @@ export class AttractionCardComponent implements OnInit, OnChanges {
 
   get hasMoreShowTimes(): boolean {
     return this.hiddenShowTimeCount > 0;
+  }
+
+  showTimesOpen = false;
+
+  /** End-aligned fallbacks keep the list on screen for cards in the rightmost column. */
+  readonly showTimesPositions: ConnectedPosition[] = [
+    { originX: 'start', originY: 'bottom', overlayX: 'start', overlayY: 'top', offsetY: 6 },
+    { originX: 'start', originY: 'top', overlayX: 'start', overlayY: 'bottom', offsetY: -6 },
+    { originX: 'end', originY: 'bottom', overlayX: 'end', overlayY: 'top', offsetY: 6 },
+    { originX: 'end', originY: 'top', overlayX: 'end', overlayY: 'bottom', offsetY: -6 },
+  ];
+
+  toggleShowTimes(): void {
+    this.showTimesOpen = !this.showTimesOpen;
+  }
+
+  closeShowTimes(): void {
+    this.showTimesOpen = false;
+  }
+
+  /** A click on the trigger also lands outside the overlay; let the trigger's own toggle handle it. */
+  onShowTimesOutsideClick(event: MouseEvent, trigger: HTMLElement): void {
+    if (event.target instanceof Node && trigger.contains(event.target)) {
+      return;
+    }
+    this.closeShowTimes();
+  }
+
+  onShowTimesKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Escape') {
+      this.closeShowTimes();
+    }
   }
 
   onFavoriteClick(): void {

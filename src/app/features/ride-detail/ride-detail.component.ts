@@ -13,9 +13,6 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Chart } from 'chart.js/auto';
-import { CardModule } from 'primeng/card';
-import { MessageModule } from 'primeng/message';
-import { SkeletonModule } from 'primeng/skeleton';
 import { getParkById, RESORT_THEMES } from '../../core/constants/park.constants';
 import {
   AttractionHistoryBundle,
@@ -54,9 +51,6 @@ import { WaitTrendChartComponent } from '../../shared/components/wait-trend-char
   standalone: true,
   imports: [
     RouterLink,
-    CardModule,
-    SkeletonModule,
-    MessageModule,
     WaitTrendChartComponent,
   ],
   templateUrl: './ride-detail.component.html',

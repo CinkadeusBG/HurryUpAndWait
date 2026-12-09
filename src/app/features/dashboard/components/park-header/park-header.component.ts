@@ -11,9 +11,7 @@ import {
   inject,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { SelectButtonModule } from 'primeng/selectbutton';
 import { ParkIconComponent } from '../park-icon/park-icon.component';
 import { BehaviorSubject, filter, interval, switchMap } from 'rxjs';
 import {
@@ -42,7 +40,7 @@ import {
 @Component({
   selector: 'app-park-header',
   standalone: true,
-  imports: [FormsModule, RouterLink, SelectButtonModule, ParkIconComponent],
+  imports: [RouterLink, ParkIconComponent],
   templateUrl: './park-header.component.html',
   styleUrl: './park-header.component.scss',
 })
@@ -93,13 +91,8 @@ export class ParkHeaderComponent implements OnInit, OnChanges {
   readonly refreshRingCircumference = 2 * Math.PI * this.refreshRingRadius;
 
   readonly resortOptions = [
-    { label: 'Walt Disney World', value: 'wdw' as ResortId },
-    { label: 'Universal Orlando', value: 'universal' as ResortId },
-  ];
-
-  readonly resortOptionsShort = [
-    { label: 'Disney', value: 'wdw' as ResortId },
-    { label: 'Universal', value: 'universal' as ResortId },
+    { label: 'Walt Disney World', shortLabel: 'Disney', value: 'wdw' as ResortId },
+    { label: 'Universal Orlando', shortLabel: 'Universal', value: 'universal' as ResortId },
   ];
 
   constructor() {

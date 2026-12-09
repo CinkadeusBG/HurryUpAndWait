@@ -18,6 +18,8 @@
 }
 
 .search-field {
+  position: relative;
+  display: block;
   flex: 1;
   min-width: 0;
 
@@ -29,9 +31,13 @@
   }
 }
 
-:host ::ng-deep .search-field .p-input-icon {
-  color: var(--accent-primary);
+.search-icon {
+  position: absolute;
+  top: 50%;
   left: 0.95rem;
+  margin-top: -0.5rem;
+  color: var(--accent-primary);
+  pointer-events: none;
 }
 
 .sort-toggle {

@@ -419,34 +419,37 @@
   </footer>
 </div>
 
-<p-dialog
-  header="Board settings"
-  [(visible)]="settingsOpen"
-  [modal]="true"
-  [draggable]="false"
-  [resizable]="false"
-  [style]="{ width: 'min(28rem, 92vw)' }"
-  styleClass="board-settings-dialog"
-  (onHide)="cancelSettings()"
+<dialog
+  #settingsDialog
+  class="board-settings-dialog"
+  aria-labelledby="board-settings-title"
+  (cancel)="cancelSettings()"
 >
-  <div class="settings-body">
+  <header class="dialog-header">
+    <h2 id="board-settings-title" class="dialog-title">Board settings</h2>
+    <button type="button" class="dialog-close" aria-label="Close" (click)="cancelSettings()">
+      <i class="pi pi-times" aria-hidden="true"></i>
+    </button>
+  </header>
+  <div class="dialog-content settings-body">
     <label class="settings-label" for="rotation-slider">Park rotation interval</label>
     <p class="settings-hint">How long each park stays on screen before the next one.</p>
     <div class="settings-row">
-      <p-slider
-        inputId="rotation-slider"
-        [(ngModel)]="draftRotationSec"
+      <input
+        type="range"
+        id="rotation-slider"
+        class="rotation-slider"
         [min]="minRotationMs / 1000"
         [max]="maxRotationMs / 1000"
         [step]="rotationStepMs / 1000"
-        styleClass="rotation-slider"
-      ></p-slider>
+        [(ngModel)]="draftRotationSec"
+      />
       <span class="settings-value">{{ draftRotationSec }}s</span>
     </div>
     <p class="settings-future">More options (park filters, density) will land here later.</p>
   </div>
-  <ng-template pTemplate="footer">
+  <footer class="dialog-footer">
     <button type="button" class="dialog-btn ghost" (click)="cancelSettings()">Cancel</button>
     <button type="button" class="dialog-btn primary" (click)="saveSettings()">Save</button>
-  </ng-template>
-</p-dialog>
+  </footer>
+</dialog>

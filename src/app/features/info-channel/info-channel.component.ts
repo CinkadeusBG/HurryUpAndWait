@@ -5,14 +5,12 @@ import {
   ElementRef,
   HostListener,
   OnInit,
+  ViewChild,
   inject,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { SharedModule } from 'primeng/api';
-import { DialogModule } from 'primeng/dialog';
-import { SliderModule } from 'primeng/slider';
 import {
   BehaviorSubject,
   combineLatest,
@@ -115,9 +113,6 @@ import {
     NgClass,
     FormsModule,
     RouterLink,
-    DialogModule,
-    SharedModule,
-    SliderModule,
     ParkIconComponent,
     BoardWaitsChartComponent,
     BoardAvgWaitChartComponent,
@@ -137,6 +132,9 @@ export class InfoChannelComponent implements OnInit {
   private readonly settings = inject(BoardSettingsService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly host = inject(ElementRef<HTMLElement>);
+
+  @ViewChild('settingsDialog', { static: true })
+  private readonly settingsDialog!: ElementRef<HTMLDialogElement>;
 
   readonly appName = APP_NAME;
   readonly parks: readonly ParkConfig[] = PARKS;
@@ -535,16 +533,19 @@ export class InfoChannelComponent implements OnInit {
   openSettings(): void {
     this.draftRotationSec = this.rotationMs / 1000;
     this.settingsOpen = true;
+    this.settingsDialog.nativeElement.showModal();
   }
 
   saveSettings(): void {
     this.settings.setRotationMs(this.draftRotationSec * 1000);
     this.settingsOpen = false;
+    this.settingsDialog.nativeElement.close();
   }
 
   cancelSettings(): void {
     this.draftRotationSec = this.rotationMs / 1000;
     this.settingsOpen = false;
+    this.settingsDialog.nativeElement.close();
   }
 
   hourLabel(iso: string): string {

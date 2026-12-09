@@ -7,8 +7,6 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { MessageModule } from 'primeng/message';
-import { SkeletonModule } from 'primeng/skeleton';
 import {
   BehaviorSubject,
   combineLatest,
@@ -82,8 +80,6 @@ const PREF_KEYS = {
   standalone: true,
   imports: [
     FormsModule,
-    SkeletonModule,
-    MessageModule,
     ParkHeaderComponent,
     FilterToolbarComponent,
     AttractionCardComponent,

@@ -1,19 +1,11 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { IconFieldModule } from 'primeng/iconfield';
-import { InputIconModule } from 'primeng/inputicon';
-import { InputTextModule } from 'primeng/inputtext';
 import { SortOption } from '../../../../core/models/theme-parks.models';
 
 @Component({
   selector: 'app-filter-toolbar',
   standalone: true,
-  imports: [
-    FormsModule,
-    InputTextModule,
-    IconFieldModule,
-    InputIconModule,
-  ],
+  imports: [FormsModule],
   templateUrl: './filter-toolbar.component.html',
   styleUrl: './filter-toolbar.component.scss',
 })

@@ -18,171 +18,188 @@
   </div>
   <div class="swipe-face" [style.transform]="swipeTransform">
     <span class="swipe-note" aria-live="polite">{{ swipeNote }}</span>
-<p-card styleClass="attraction-card glass-card">
-  <button
-    type="button"
-    class="favorite-ribbon"
-    [class.is-favorite]="attraction.isFavorite"
-    (click)="onFavoriteClick()"
-    [attr.aria-label]="attraction.isFavorite ? 'Remove favorite' : 'Add favorite'"
-  >
-    <i [class]="attraction.isFavorite ? 'pi pi-star-fill' : 'pi pi-star'"></i>
-  </button>
+<div class="card attraction-card glass-card">
+  <div class="card-body">
+    <div class="card-content">
+      <button
+        type="button"
+        class="favorite-ribbon"
+        [class.is-favorite]="attraction.isFavorite"
+        (click)="onFavoriteClick()"
+        [attr.aria-label]="attraction.isFavorite ? 'Remove favorite' : 'Add favorite'"
+      >
+        <i [class]="attraction.isFavorite ? 'pi pi-star-fill' : 'pi pi-star'"></i>
+      </button>
 
-  <button
-    type="button"
-    class="hide-ribbon"
-    [class.is-hidden]="hidden"
-    (click)="onHideClick($event)"
-    [attr.aria-pressed]="hidden"
-    [attr.aria-label]="hidden ? 'Unhide ' + attraction.name : 'Hide ' + attraction.name"
-    [title]="hidden ? 'Unhide attraction' : 'Hide attraction'"
-  >
-    <i class="pi pi-ban" aria-hidden="true"></i>
-  </button>
+      <button
+        type="button"
+        class="hide-ribbon"
+        [class.is-hidden]="hidden"
+        (click)="onHideClick($event)"
+        [attr.aria-pressed]="hidden"
+        [attr.aria-label]="hidden ? 'Unhide ' + attraction.name : 'Hide ' + attraction.name"
+        [title]="hidden ? 'Unhide attraction' : 'Hide attraction'"
+      >
+        <i class="pi pi-ban" aria-hidden="true"></i>
+      </button>
 
-  <div class="card-layout">
-    <div class="card-main">
-      <div class="card-header">
-        @if (detailLink) {
-          <a class="attraction-name attraction-link" [routerLink]="detailLink">
-            {{ attraction.name }}
-          </a>
-        } @else {
-          <h3 class="attraction-name">{{ attraction.name }}</h3>
-        }
-      </div>
-
-      @if (showTrendChart) {
-        <div class="trend-chart-wrap" aria-hidden="true">
-          <app-wait-trend-chart
-            [entries]="trendEntries"
-            [timeZone]="parkTimezone"
-            [compact]="true"
-          ></app-wait-trend-chart>
-        </div>
-      }
-
-      <div class="card-meta">
-        @if (hidden) {
-          <span class="meta-chip hidden-chip">
-            <i class="pi pi-ban" aria-hidden="true"></i>
-            Hidden
-          </span>
-        }
-        @if (showParkName && attraction.parkName) {
-          <span class="meta-chip park-chip">{{ attraction.parkName }}</span>
-        }
-        @if (showStatusChip) {
-          <span class="meta-chip status-chip" [class]="statusChipClass">
-            {{ attraction.displayStatus }}
-          </span>
-        }
-        @if (attraction.area) {
-          <span class="meta-chip category-chip">{{ attraction.area }}</span>
-        }
-        @if (showAttractionType) {
-          <span class="meta-chip category-chip">{{ attractionTypeLabel }}</span>
-        }
-        <span class="meta-chip type-chip category-chip">
-          <i [class]="entityTypeIcon" aria-hidden="true"></i>
-          {{ entityTypeLabel }}
-        </span>
-        @if (showLightningLanePrice) {
-          <span
-            class="meta-chip lightning-lane-chip"
-            [class.is-sold-out]="lightningLaneSoldOut"
-            [attr.aria-label]="lightningLaneAriaLabel"
-            [attr.title]="lightningLaneAriaLabel"
-          >
-            <i class="pi pi-bolt" aria-hidden="true"></i>
-            <span class="lightning-lane-price">{{ attraction.lightningLanePrice }}</span>
-            @if (lightningLaneSoldOut) {
-              <span class="lightning-lane-sold-out-label">Sold out</span>
+      <div class="card-layout">
+        <div class="card-main">
+          <div class="card-header">
+            @if (detailLink) {
+              <a class="attraction-name attraction-link" [routerLink]="detailLink">
+                {{ attraction.name }}
+              </a>
+            } @else {
+              <h3 class="attraction-name">{{ attraction.name }}</h3>
             }
-          </span>
+          </div>
+
+          @if (showTrendChart) {
+            <div class="trend-chart-wrap" aria-hidden="true">
+              <app-wait-trend-chart
+                [entries]="trendEntries"
+                [timeZone]="parkTimezone"
+                [compact]="true"
+              ></app-wait-trend-chart>
+            </div>
+          }
+
+          <div class="card-meta">
+            @if (hidden) {
+              <span class="meta-chip hidden-chip">
+                <i class="pi pi-ban" aria-hidden="true"></i>
+                Hidden
+              </span>
+            }
+            @if (showParkName && attraction.parkName) {
+              <span class="meta-chip park-chip">{{ attraction.parkName }}</span>
+            }
+            @if (showStatusChip) {
+              <span class="meta-chip status-chip" [class]="statusChipClass">
+                {{ attraction.displayStatus }}
+              </span>
+            }
+            @if (attraction.area) {
+              <span class="meta-chip category-chip">{{ attraction.area }}</span>
+            }
+            @if (showAttractionType) {
+              <span class="meta-chip category-chip">{{ attractionTypeLabel }}</span>
+            }
+            <span class="meta-chip type-chip category-chip">
+              <i [class]="entityTypeIcon" aria-hidden="true"></i>
+              {{ entityTypeLabel }}
+            </span>
+            @if (showLightningLanePrice) {
+              <span
+                class="meta-chip lightning-lane-chip"
+                [class.is-sold-out]="lightningLaneSoldOut"
+                [attr.aria-label]="lightningLaneAriaLabel"
+                [attr.title]="lightningLaneAriaLabel"
+              >
+                <i class="pi pi-bolt" aria-hidden="true"></i>
+                <span class="lightning-lane-price">{{ attraction.lightningLanePrice }}</span>
+                @if (lightningLaneSoldOut) {
+                  <span class="lightning-lane-sold-out-label">Sold out</span>
+                }
+              </span>
+            }
+          </div>
+        </div>
+
+        @if (isContinuousExperience) {
+          <div class="hours-block" [class.is-unavailable]="!isOpen">
+            @if (isOpen && attraction.waitTime !== null) {
+              <div class="wait-block" [class]="waitClass">
+                <span class="wait-unit">min</span>
+                <span class="wait-value" [class.is-fading]="waitValueFading">{{ displayedWaitValue }}</span>
+              </div>
+            }
+            <span class="hours-label">{{ isDown ? 'Status' : 'Hours' }}</span>
+            <span class="hours-value">{{
+              isDown
+                ? 'Temporarily down'
+                : operatingHoursLabel ?? (isOpen ? 'No hours listed' : '—')
+            }}</span>
+          </div>
+        } @else if (isPerformanceShow) {
+          <div class="show-times-block" [class.is-unavailable]="!isOpen">
+            <span class="show-times-label">{{ isDown ? 'Status' : 'Show times' }}</span>
+            @if (relevantShowTimes.length > 0) {
+              <ul class="show-times-list">
+                @for (time of previewShowTimes; track $index) {
+                  <li>{{ time }}</li>
+                }
+              </ul>
+              @if (hasMoreShowTimes) {
+                <button
+                  type="button"
+                  class="show-times-toggle"
+                  cdkOverlayOrigin
+                  #showTimesTrigger="cdkOverlayOrigin"
+                  (click)="toggleShowTimes()"
+                  aria-haspopup="dialog"
+                  [attr.aria-expanded]="showTimesOpen"
+                >
+                  +{{ hiddenShowTimeCount }} more
+                </button>
+                <ng-template
+                  cdkConnectedOverlay
+                  [cdkConnectedOverlayOrigin]="showTimesTrigger"
+                  [cdkConnectedOverlayOpen]="showTimesOpen"
+                  [cdkConnectedOverlayPositions]="showTimesPositions"
+                  (overlayOutsideClick)="onShowTimesOutsideClick($event, showTimesTrigger.elementRef.nativeElement)"
+                  (overlayKeydown)="onShowTimesKeydown($event)"
+                  (detach)="closeShowTimes()"
+                >
+                  <div class="show-times-overlay" role="dialog" aria-label="All show times">
+                    <div class="show-times-overlay-content">
+                      <p class="show-times-overlay-title">All show times</p>
+                      <ul class="show-times-overlay-list">
+                        @for (time of relevantShowTimes; track $index) {
+                          <li>{{ time }}</li>
+                        }
+                      </ul>
+                    </div>
+                  </div>
+                </ng-template>
+              }
+            } @else {
+              <span class="show-times-empty">{{
+                isDown
+                  ? 'Temporarily down'
+                  : isOpen && attraction.showtimes.length > 0
+                    ? 'No more today'
+                    : isOpen
+                      ? 'No times listed'
+                      : '—'
+              }}</span>
+            }
+          </div>
+        } @else {
+          <div
+            class="wait-block"
+            [class]="waitClass"
+            [class.is-unavailable]="!isOpen"
+            [class.wait-block-down]="showDownWaitDetail || showNotOpenedYet"
+          >
+            @if (showDownWaitDetail) {
+              <span class="down-status-title">Down</span>
+              <span class="down-since-line">Since {{ downSinceLabel }}</span>
+              <span class="down-duration-line">{{ downDurationLabel }}</span>
+            } @else if (showNotOpenedYet) {
+              <span class="not-opened-yet-title">Not opened yet</span>
+            } @else {
+              @if (isOpen && attraction.waitTime !== null) {
+                <span class="wait-unit">min</span>
+              }
+              <span class="wait-value" [class.is-fading]="waitValueFading">{{ displayedWaitValue }}</span>
+            }
+          </div>
         }
       </div>
     </div>
-
-    @if (isContinuousExperience) {
-      <div class="hours-block" [class.is-unavailable]="!isOpen">
-        @if (isOpen && attraction.waitTime !== null) {
-          <div class="wait-block" [class]="waitClass">
-            <span class="wait-unit">min</span>
-            <span class="wait-value" [class.is-fading]="waitValueFading">{{ displayedWaitValue }}</span>
-          </div>
-        }
-        <span class="hours-label">{{ isDown ? 'Status' : 'Hours' }}</span>
-        <span class="hours-value">{{
-          isDown
-            ? 'Temporarily down'
-            : operatingHoursLabel ?? (isOpen ? 'No hours listed' : '—')
-        }}</span>
-      </div>
-    } @else if (isPerformanceShow) {
-      <div class="show-times-block" [class.is-unavailable]="!isOpen">
-        <span class="show-times-label">{{ isDown ? 'Status' : 'Show times' }}</span>
-        @if (relevantShowTimes.length > 0) {
-          <ul class="show-times-list">
-            @for (time of previewShowTimes; track $index) {
-              <li>{{ time }}</li>
-            }
-          </ul>
-          @if (hasMoreShowTimes) {
-            <button
-              type="button"
-              class="show-times-toggle"
-              (click)="showTimesOverlay.toggle($event)"
-              aria-haspopup="dialog"
-            >
-              +{{ hiddenShowTimeCount }} more
-            </button>
-            <p-overlayPanel #showTimesOverlay styleClass="show-times-overlay">
-              <div class="show-times-overlay-content">
-                <p class="show-times-overlay-title">All show times</p>
-                <ul class="show-times-overlay-list">
-                  @for (time of relevantShowTimes; track $index) {
-                    <li>{{ time }}</li>
-                  }
-                </ul>
-              </div>
-            </p-overlayPanel>
-          }
-        } @else {
-          <span class="show-times-empty">{{
-            isDown
-              ? 'Temporarily down'
-              : isOpen && attraction.showtimes.length > 0
-                ? 'No more today'
-                : isOpen
-                  ? 'No times listed'
-                  : '—'
-          }}</span>
-        }
-      </div>
-    } @else {
-      <div
-        class="wait-block"
-        [class]="waitClass"
-        [class.is-unavailable]="!isOpen"
-        [class.wait-block-down]="showDownWaitDetail || showNotOpenedYet"
-      >
-        @if (showDownWaitDetail) {
-          <span class="down-status-title">Down</span>
-          <span class="down-since-line">Since {{ downSinceLabel }}</span>
-          <span class="down-duration-line">{{ downDurationLabel }}</span>
-        } @else if (showNotOpenedYet) {
-          <span class="not-opened-yet-title">Not opened yet</span>
-        } @else {
-          @if (isOpen && attraction.waitTime !== null) {
-            <span class="wait-unit">min</span>
-          }
-          <span class="wait-value" [class.is-fading]="waitValueFading">{{ displayedWaitValue }}</span>
-        }
-      </div>
-    }
   </div>
-</p-card>
+</div>
   </div>
 </div>

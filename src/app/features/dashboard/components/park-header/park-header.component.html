@@ -119,26 +119,20 @@
     <div class="header-tray-inner">
   <div class="selector-row">
     <div class="resort-toggles">
-      <p-selectButton
-        class="resort-full"
-        [options]="resortOptions"
-        [ngModel]="selectedResort"
-        (ngModelChange)="onResortSelect($event)"
-        optionLabel="label"
-        optionValue="value"
-        styleClass="resort-toggle"
-        [disabled]="favoritesMode"
-      ></p-selectButton>
-      <p-selectButton
-        class="resort-short"
-        [options]="resortOptionsShort"
-        [ngModel]="selectedResort"
-        (ngModelChange)="onResortSelect($event)"
-        optionLabel="label"
-        optionValue="value"
-        styleClass="resort-toggle"
-        [disabled]="favoritesMode"
-      ></p-selectButton>
+      <div class="segmented resort-toggle" role="group" aria-label="Resort">
+        @for (option of resortOptions; track option.value) {
+          <button
+            type="button"
+            class="segmented__btn"
+            [attr.aria-pressed]="selectedResort === option.value"
+            [disabled]="favoritesMode"
+            (click)="onResortSelect(option.value)"
+          >
+            <span class="label-full">{{ option.label }}</span>
+            <span class="label-short">{{ option.shortLabel }}</span>
+          </button>
+        }
+      </div>
     </div>
 
     <button
